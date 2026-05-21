@@ -2108,6 +2108,13 @@ exports.getCentralOPDRegister = async (req, res) => {
         path: 'patientId',
         select: 'patientId fullName age gender address phone status'
       })
+
+
+      .populate({
+  path: 'visitId'
+})
+
+
       .populate({
         path: 'doctorId',
         populate: [
@@ -2121,7 +2128,17 @@ exports.getCentralOPDRegister = async (req, res) => {
       })
       .sort({ consultationDateTime: -1 });
 
-    res.status(200).json({ consultations });
+      const formattedConsultations = consultations.map(c => ({
+  ...c._doc,
+  visitPayment: c.visitId?.payment?.amount || 0,
+  paymentStatus: c.visitId?.payment?.isPaid || false
+}));
+
+res.status(200).json({
+  consultations: formattedConsultations
+});
+
+    // res.status(200).json({ consultations });
 
   } catch (error) {
     console.error('Central OPD Report Error:', error);
@@ -2133,6 +2150,65 @@ exports.getCentralOPDRegister = async (req, res) => {
 
 
 
+
+// exports.getDepartmentWiseOPDRegister = async (req, res) => {
+//   try {
+//     const { startDate, endDate, departmentId } = req.query;
+
+//     const dateFilter = {};
+//     if (startDate && endDate) {
+//       dateFilter.consultationDateTime = {
+//         $gte: new Date(startDate),
+//         $lte: new Date(endDate),
+//       };
+//     }
+
+  
+//     let doctorQuery = {};
+//     if (departmentId) {
+//       doctorQuery.department = departmentId;
+//     }
+//     const doctors = await Doctor.find(doctorQuery).select('_id department').populate('department');
+//     const doctorMap = {};
+//     const doctorIds = doctors.map(doc => {
+//       doctorMap[doc._id.toString()] = doc.department;
+//       return doc._id;
+//     });
+
+//     const consultations = await OPDConsultation.find({
+//       ...dateFilter,
+//       doctorId: { $in: doctorIds }
+//     })
+//       .populate({
+//         path: 'patientId',
+//         select: 'fullName age gender patientId'
+//       })
+//       .populate({
+//         path: 'doctorId',
+//         populate: [
+//           { path: 'userId', select: 'name email' },
+//           { path: 'department', select: 'name' },
+//           { path: 'specialty', select: 'name' }
+//         ]
+//       })
+//       .sort({ consultationDateTime: -1 });
+
+ 
+//     const departmentGroups = {};
+//     consultations.forEach(c => {
+//       const deptName = c.doctorId?.department?.name || 'Unknown';
+//       if (!departmentGroups[deptName]) {
+//         departmentGroups[deptName] = [];
+//       }
+//       departmentGroups[deptName].push(c);
+//     });
+
+//     res.status(200).json({ departmentWiseRegister: departmentGroups });
+//   } catch (error) {
+//     console.error('Department-wise OPD Report Error:', error);
+//     res.status(500).json({ message: 'Server error while generating department-wise OPD register.' });
+//   }
+// };
 
 exports.getDepartmentWiseOPDRegister = async (req, res) => {
   try {
@@ -2187,7 +2263,13 @@ exports.getDepartmentWiseOPDRegister = async (req, res) => {
         specialtyGroups[specialtyName] = [];
       }
 
-      specialtyGroups[specialtyName].push(c);
+      // specialtyGroups[specialtyName].push(c);
+
+      specialtyGroups[specialtyName].push({
+  ...c._doc,
+  visitPayment: c.visitId?.payment?.amount || 0,
+  paymentStatus: c.visitId?.payment?.isPaid || false
+});
     });
 
     res.status(200).json({
@@ -2276,13 +2358,27 @@ exports.getDoctorWiseOPDRegister = async (req, res) => {
         consultationDateTime: { $gte: start, $lte: end }
       })
         .populate('patientId', 'fullName patientId')
+
+        .populate('visitId')
         .select('consultationDateTime chiefComplaint diagnosis patientId');
+
+        // .select('consultationDateTime chiefComplaint diagnosis patientId');
 
       if (consultations.length > 0) {
        results.push({
   doctor: { _id: doctor._id, name: doctor.userId?.name || "N/A", specialty: doctor.specialty?.name || "N/A" },
   totalConsultations: consultations.length,
-  consultations // can be empty
+
+
+
+consultations: consultations.map(c => ({
+  ...c._doc,
+  visitPayment: c.visitId?.payment?.amount || 0,
+  paymentStatus: c.visitId?.payment?.isPaid || false
+}))
+
+
+  // consultations // can be empty
 });
 
       }
@@ -2383,6 +2479,7 @@ exports.getCentralIPDRegister = async (req, res) => {
     });
   }
 };
+
 
 
 
@@ -2724,7 +2821,7 @@ if (billType === 'IPD') {
   match.ipd_admission_id_ref = {
     $ne: null
   };
-  
+
   
 }
 
@@ -2888,7 +2985,6 @@ exports.getPaymentReconciliationReport = async (req, res) => {
     });
   }
 };
-
 
 
 
