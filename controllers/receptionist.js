@@ -70,8 +70,26 @@ const registerAndCreateVisit = async (req, res) => {
       visitType,
       assignedDoctorId,
       referredBy,
-      payment: visitType === "OPD" ? payment : undefined,
-      status: visitStatus
+         payment:
+      visitType === "OPD"
+         ? payment
+         : undefined,
+
+   status: visitStatus,
+
+   // ✅ NEW
+   billingType:
+      visitType === "IPD_Admission"
+         ? "IPD"
+         : "OPD",
+
+   // ✅ NEW
+   isIPDConverted:
+      visitType === "IPD_Admission"
+         ? true
+         : false
+
+      
     });
 
     await visit.save();

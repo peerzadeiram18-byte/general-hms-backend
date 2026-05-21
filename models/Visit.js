@@ -32,43 +32,47 @@
 
 
 // module.exports = mongoose.model('Visit', VisitSchema);
-const mongoose = require('mongoose');
+const visitSchema = new mongoose.Schema({
 
-const VisitSchema = new mongoose.Schema({
-    patientId: { type: String, required: true },
-    
-    patientDbId: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', required: true },
+   patientId:{
+      type:String
+   },
 
-    visitType: { type: String, enum: ['OPD', 'IPD_Referral', 'IPD_Admission'], required: true },
+   patientDbId:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Patient"
+   },
 
-  assignedDoctorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Doctor' },
+   visitType:{
+      type:String
+   },
 
-// receiptNumber: {
-//   type: String,
-//   unique: true,
-//   sparse: true // ✅ allows multiple docs without receiptNumber
-// },
+   assignedDoctorId:{
+      type:mongoose.Schema.Types.ObjectId,
+      ref:"Doctor"
+   },
 
+   referredBy:String,
 
-    visitDate: { type: Date, default: Date.now },
+   payment:Object,
 
-    status: { type: String, enum: ['Registered', 'Waiting', 'Declined', 'Completed'], default: 'Registered' },
+   status:String,
 
-    declineReason: { type: String },
+   // ✅ NEW
+   billingType: {
+      type: String,
+      enum: ["OPD", "IPD"],
+      default: "OPD"
+   },
 
-    referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'ReferralPartner' },
-   // models/Visit.js
-// receiptNumber: {
-//   type: String,
-//   unique: true,
-//   sparse: true,   // 🔥 THIS IS MANDATORY
-//   default: undefined
-// },
+   // ✅ NEW
+   isIPDConverted: {
+      type: Boolean,
+      default: false
+   }
 
-    payment: {
-        amount: { type: Number },
-        isPaid: { type: Boolean, default: false }
-    }
-}, { timestamps: true });
+},{
+   timestamps:true
+});
 
-module.exports = mongoose.model('Visit', VisitSchema);
+module.exports = mongoose.model("Visit", visitSchema);

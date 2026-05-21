@@ -55,6 +55,18 @@ const createOPDConsultationHandler = async (req, res) => {
 
          await consultation.save();
          visit.status = 'Completed';
+         if (consultation.admissionAdvice === true) {
+
+   visit.billingType = "IPD";
+
+   visit.isIPDConverted = true;
+
+} else {
+
+   visit.billingType = "OPD";
+
+   visit.isIPDConverted = false;
+}
          await visit.save();
          const emitData = {
               patientId: patient.patientId,
