@@ -45,10 +45,20 @@ function restrictToDesignation(allowedDesignations = []) {
     }
     
 
-    if (!req.user.designation || !allowedDesignations.includes(req.user.designation)) {
-      return res.status(403).json({ message: 'You do not have the required staff designation.' });
-    }
+ const userDesignation = req.user.designation?.trim().toLowerCase();
 
+const normalizedAllowed = allowedDesignations.map(d =>
+  d.trim().toLowerCase()
+);
+
+if (
+  !userDesignation ||
+  !normalizedAllowed.includes(userDesignation)
+) {
+  return res.status(403).json({
+    message: 'You do not have the required staff designation.'
+  });
+}
     next();
   };
 }
