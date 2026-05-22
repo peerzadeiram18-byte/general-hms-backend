@@ -430,7 +430,9 @@ const ProcedureSchedule = require('../models/ProcedureSchedule');
 const ManualChargeItem = require('../models/ManualChargeItem');
 const Sonography = require('../models/Sonography');
 const OPDConsultation = require('../models/OPDConsultation');
-
+const IPDAdmission = require('../models/IPDAdmission');
+const Ward = require('../models/Ward');
+const Patient = require('../models/Patient');
 exports.createBillWithPayment = async (req, res) => {
 
   try {
@@ -447,8 +449,8 @@ exports.createBillWithPayment = async (req, res) => {
       amount_paid,
       payment_method,
       external_reference_number,
-      received_by_user_id_ref
-
+      received_by_user_id_ref,
+              dischargePatient
     } = req.body;
 
     // ================= VALIDATION =================
@@ -867,7 +869,61 @@ exports.createBillWithPayment = async (req, res) => {
       'received_by_user_id_ref',
       'name role'
     );
+      // ================= AUTO DISCHARGE =================
 
+if (
+  dischargePatient &&
+  ipd_admission_id_ref
+) {
+
+  const admission =
+    await IPDAdmission.findById(
+      ipd_admission_id_ref
+    );
+
+  if (admission) {
+
+    // FREE BED
+    const ward =
+      await Ward.findById(
+        admission.wardId
+      );
+
+    if (ward) {
+
+      const bed =
+        ward.beds.find(
+          b =>
+            b.bedNumber ===
+            admission.bedNumber
+        );
+
+      if (bed) {
+
+        bed.status = 'available';
+
+        await ward.save();
+      }
+    }
+
+    // UPDATE ADMISSION
+    admission.status =
+      'Discharged';
+
+    admission.actualDischargeDate =
+      new Date();
+
+    await admission.save();
+
+    // UPDATE PATIENT
+    await Patient.findByIdAndUpdate(
+      admission.patientId,
+      {
+        status: 'Discharged'
+      }
+    );
+  }
+}
     // ================= RESPONSE =================
 
     res.status(201).json({
