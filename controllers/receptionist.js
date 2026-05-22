@@ -115,6 +115,46 @@ const registerAndCreateVisit = async (req, res) => {
   }
 };
 
+const getAllPatientsHandler = async (req, res) => {
+  try {
+
+    const patients = await Patient.find().lean();
+
+    // ✅ attach visit data
+    const patientsWithVisits = await Promise.all(
+      patients.map(async (patient) => {
+
+       const visit = await Visit.findOne({
+  patientId: patient.patientId
+})
+.populate({
+  path: "assignedDoctorId",
+  populate: {
+    path: "userId",
+    select: "name"
+  }
+})
+          .sort({ createdAt: -1 }); // latest visit
+
+        return {
+          ...patient,
+          visit
+        };
+      })
+    );
+
+    res.status(200).json({
+      patients: patientsWithVisits
+    });
+
+  } catch (error) {
+    console.error("Fetch Patients Error:", error);
+
+    res.status(500).json({
+      message: "Server error."
+    });
+  }
+};
 const registerPatientHandler = async (req, res) => {
   try {
     const { fullName, gender, age, address, dob, contactNumber, email, aadhaarNumber,abhaNumber, relatives } = req.body;
@@ -169,17 +209,7 @@ const registerPatientHandler = async (req, res) => {
     }
     res.status(500).json({ message: "Server error." });
   }
-};
-const getAllPatientsHandler = async (req, res) => {
-    try {
-        const patients = await Patient.find();
-        res.status(200).json({ patients });
-    } catch (error) {
-        console.error('Fetch Patients Error:', error);
-        res.status(500).json({ message: 'Server error.' });
-    }
-};
-
+}
 const getPatientByIdHandler = async (req, res) => {
     try {
         const { id } = req.params;
@@ -449,30 +479,38 @@ const createVisitHandler = async (req, res) => {
 
 const getVisitsByPatientHandler = async (req, res) => {
     try {
+
         const { patientId } = req.params;
 
-       const visits = await Visit.find({ patientId: patientId.trim() })
-            .sort({ visitDate: -1 })
-          
-           .populate({
-    path: 'assignedDoctorId',
-    model: 'Doctor',
-    populate: {
-      path: 'userId',
-      model: 'User',
-      select: 'name email'
-    }
-  })
+        const visits = await Visit.find({
+            patientDbId: patientId
+        })
+        .sort({ createdAt: -1 })
 
-            .populate({
-                path: 'referredBy',
-                select: 'name contact_person contact_number' 
-            })
-           
+        .populate({
+            path: 'assignedDoctorId',
+            model: 'Doctor',
+            populate: {
+                path: 'userId',
+                model: 'User',
+                select: 'name email'
+            }
+        })
+
+        .populate({
+            path: 'referredBy',
+            select: 'name contact_person contact_number'
+        });
+
         res.status(200).json({ visits });
+
     } catch (error) {
+
         console.error('Fetch Visits Error:', error);
-        res.status(500).json({ message: 'Server error.' });
+
+        res.status(500).json({
+            message: 'Server error.'
+        });
     }
 };
 // ✅ Get prescription by visit ID

@@ -70,7 +70,11 @@ const visitSchema = new mongoose.Schema({
    isIPDConverted: {
       type: Boolean,
       default: false
-   }
+   },
+   visitDate:{
+   type:Date,
+   default:Date.now
+},
 
 },{
    timestamps:true
