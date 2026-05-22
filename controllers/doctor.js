@@ -106,7 +106,34 @@ const createOPDConsultationHandler = async (req, res) => {
          res.status(500).json({ message: 'Server error.' });
      }
  };
+const getVisitOPDConsultationsHandler = async (req, res) => {
+  try {
 
+    const { visitId } = req.params;
+
+    const consultations = await OPDConsultation.find({ visitId })
+      .sort({ consultationDateTime: -1 })
+      .populate({
+        path: 'doctorId',
+        populate: {
+          path: 'userId',
+          select: 'name email'
+        }
+      });
+
+    res.status(200).json({
+      consultations
+    });
+
+  } catch (error) {
+
+    console.error('Fetch Visit Consultation Error:', error);
+
+    res.status(500).json({
+      message: 'Server error.'
+    });
+  }
+};
 
  const getPatientOPDConsultationsHandler = async (req, res) => {
      try {
@@ -154,4 +181,4 @@ const getAssignedVisitsForDoctorHandler = async (req, res) => {
 };
 
 
-module.exports = {createOPDConsultationHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};
+module.exports = {createOPDConsultationHandler, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};
