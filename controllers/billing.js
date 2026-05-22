@@ -431,30 +431,63 @@ const ManualChargeItem = require('../models/ManualChargeItem');
 const Sonography = require('../models/Sonography');
 const OPDConsultation = require('../models/OPDConsultation');
 
-exports.createBill = async (req, res) => {
+exports.createBillWithPayment = async (req, res) => {
+
   try {
 
     let {
+
       patient_id_ref,
       ipd_admission_id_ref,
       visit_id_ref,
       items,
-      generated_by_user_id
+      generated_by_user_id,
+
+      // PAYMENT
+      amount_paid,
+      payment_method,
+      external_reference_number,
+      received_by_user_id_ref
+
     } = req.body;
 
-    if (!patient_id_ref || !items || !generated_by_user_id) {
+    // ================= VALIDATION =================
+
+    if (
+      !patient_id_ref ||
+      !items ||
+      !generated_by_user_id
+    ) {
+
       return res.status(400).json({
         message: 'Required fields missing.'
       });
     }
 
+    if (
+      amount_paid === undefined ||
+      !payment_method ||
+      !received_by_user_id_ref
+    ) {
+
+      return res.status(400).json({
+        message: 'Payment info missing.'
+      });
+    }
+
+    // ================= VARIABLES =================
+
     let total = 0;
+
     let processed = [];
+
     let billedProcedureIds = [];
+
     let billedSonographyIds = [];
 
     let billedConsultationIds = [];
 
+    // ================= ITEMS LOOP =================
 
     for (const it of items) {
 
@@ -465,168 +498,273 @@ exports.createBill = async (req, res) => {
         quantity
       } = it;
 
-      if (!item_type || !quantity || quantity <= 0) {
+      if (
+        !item_type ||
+        !quantity ||
+        quantity <= 0
+      ) {
+
         return res.status(400).json({
           message: 'Invalid item details.'
         });
       }
 
       let unit_price;
+
       let desc;
+
+      // ================= EXISTING ITEM =================
 
       if (item_source_id) {
 
-        // PROCEDURE
-        if (item_type === 'ProcedureSchedule') {
+        // ================= PROCEDURE =================
 
-          const ps = await ProcedureSchedule
-            .findById(item_source_id)
-            .populate('procedureId');
+        if (
+          item_type === 'ProcedureSchedule'
+        ) {
+
+          const ps =
+            await ProcedureSchedule
+              .findById(item_source_id)
+              .populate('procedureId');
 
           if (!ps) {
+
             return res.status(404).json({
-              message: 'Scheduled procedure not found.'
+              message:
+                'Scheduled procedure not found.'
             });
           }
 
           if (ps.isBilled) {
+
             return res.status(400).json({
-              message: 'This procedure has already been billed.'
+              message:
+                'This procedure has already been billed.'
             });
           }
 
-          unit_price = ps.procedureId.cost;
-          desc = `Scheduled ${ps.procedureType} - ${ps.procedureId.name}`;
+          unit_price =
+            ps.procedureId.cost;
 
-          billedProcedureIds.push(ps._id);
+          desc =
+            `Scheduled ${ps.procedureType} - ${ps.procedureId.name}`;
+
+          billedProcedureIds.push(
+            ps._id
+          );
         }
 
-        // OPD CONSULTATION
-        else if (item_type === 'OPDConsultation') {
+        // ================= OPD CONSULTATION =================
 
-          const opd = await OPDConsultation
-            .findById(item_source_id)
-            .populate({
-              path: 'doctorId',
-              populate: {
-                path: 'userId',
-                select: 'name'
-              }
-            })
-            .populate('visitId');
+        else if (
+          item_type === 'OPDConsultation'
+        ) {
+
+          const opd =
+            await OPDConsultation
+              .findById(item_source_id)
+              .populate({
+                path: 'doctorId',
+                populate: {
+                  path: 'userId',
+                  select: 'name'
+                }
+              })
+              .populate('visitId');
 
           if (!opd) {
+
             return res.status(404).json({
-              message: 'OPD Consultation not found.'
+              message:
+                'OPD Consultation not found.'
+            });
+          }
+
+          if (opd.isBilled) {
+
+            return res.status(400).json({
+              message:
+                'This consultation already billed.'
             });
           }
 
           unit_price = 300;
 
-          desc = `OPD Consultation - ${
-            opd.doctorId?.userId?.name || 'Doctor'
-          }`;
+          desc =
+            `OPD Consultation - ${
+              opd.doctorId?.userId?.name ||
+              'Doctor'
+            }`;
 
-          // AUTO VISIT SET
-          if (!visit_id_ref && opd.visitId) {
-            visit_id_ref = opd.visitId._id;
+          // AUTO SET VISIT
+          if (
+            !visit_id_ref &&
+            opd.visitId
+          ) {
+
+            visit_id_ref =
+              opd.visitId._id;
           }
 
-
-
-            // ✅ ADD THIS
-  billedConsultationIds.push(opd._id);
+          billedConsultationIds.push(
+            opd._id
+          );
         }
 
-        // SONOGRAPHY
-        else if (item_type === 'Sonography') {
+        // ================= SONOGRAPHY =================
 
-          const scan = await Sonography
-            .findById(item_source_id)
-            .populate('patientId');
+        else if (
+          item_type === 'Sonography'
+        ) {
+
+          const scan =
+            await Sonography
+              .findById(item_source_id)
+              .populate('patientId');
 
           if (!scan) {
+
             return res.status(404).json({
-              message: 'Sonography not found.'
+              message:
+                'Sonography not found.'
             });
           }
 
           if (scan.isBilled) {
+
             return res.status(400).json({
-              message: 'This scan already billed.'
+              message:
+                'This scan already billed.'
             });
           }
 
-          unit_price = scan.cost || 0;
-          desc = `Sonography - ${scan.scanType}`;
+          unit_price =
+            scan.cost || 0;
 
-          billedSonographyIds.push(scan._id);
+          desc =
+            `Sonography - ${scan.scanType}`;
+
+          billedSonographyIds.push(
+            scan._id
+          );
         }
 
-        // MANUAL CHARGE ITEM
+        // ================= MANUAL =================
+
         else {
 
-          const m = await ManualChargeItem.findById(item_source_id);
+          const m =
+            await ManualChargeItem
+              .findById(item_source_id);
 
           if (!m) {
+
             return res.status(404).json({
-              message: 'Manual charge item not found.'
+              message:
+                'Manual charge item not found.'
             });
           }
 
-          unit_price = m.defaultPrice;
+          unit_price =
+            m.defaultPrice;
+
           desc = m.itemName;
         }
       }
 
-      // CUSTOM CHARGE
+      // ================= OPEN / CUSTOM =================
+
       else {
 
-        if (!it.unit_price || it.unit_price <= 0) {
+        if (
+          !it.unit_price ||
+          it.unit_price <= 0
+        ) {
+
           return res.status(400).json({
             message:
-              'Unit price must be greater than zero for manual charges.'
+              'Unit price must be greater than zero.'
           });
         }
 
-        unit_price = it.unit_price;
-        desc = description || 'Custom charge';
+        unit_price =
+          it.unit_price;
+
+        desc =
+          description ||
+          'Custom charge';
       }
 
-      const sub_total = unit_price * quantity;
+      // ================= TOTAL =================
+
+      const sub_total =
+        unit_price * quantity;
+
       total += sub_total;
 
       processed.push({
+
         item_type,
+
         item_source_id,
+
         description: desc,
+
         quantity,
+
         unit_price,
+
         sub_total
       });
     }
 
-    // FINAL VALIDATION
-    if (!ipd_admission_id_ref && !visit_id_ref) {
+    // ================= FINAL VALIDATION =================
+
+    if (
+      !ipd_admission_id_ref &&
+      !visit_id_ref
+    ) {
+
       return res.status(400).json({
-        message: 'Please select OPD Visit or IPD Admission'
+        message:
+          'Please select OPD Visit or IPD Admission'
       });
     }
 
+    // ================= CREATE BILL =================
+
     const bill = new Bill({
+
       patient_id_ref,
-      ipd_admission_id_ref: ipd_admission_id_ref || null,
-      visit_id_ref: visit_id_ref || null,
+
+      ipd_admission_id_ref:
+        ipd_admission_id_ref || null,
+
+      visit_id_ref:
+        visit_id_ref || null,
+
       items: processed,
+
       total_amount: total,
+
+      amount_paid: 0,
+
       balance_due: total,
+
+      payment_status: 'Pending',
+
       generated_by_user_id
     });
 
     await bill.save();
 
-    // UPDATE PROCEDURE
-    if (billedProcedureIds.length > 0) {
+    // ================= UPDATE PROCEDURES =================
+
+    if (
+      billedProcedureIds.length > 0
+    ) {
+
       await ProcedureSchedule.updateMany(
         {
           _id: {
@@ -639,24 +777,30 @@ exports.createBill = async (req, res) => {
       );
     }
 
+    // ================= UPDATE CONSULTATIONS =================
 
-    // UPDATE OPD CONSULTATION
-if (billedConsultationIds.length > 0) {
-  await OPDConsultation.updateMany(
-    {
-      _id: {
-        $in: billedConsultationIds
-      }
-    },
-    {
-      isBilled: true
+    if (
+      billedConsultationIds.length > 0
+    ) {
+
+      await OPDConsultation.updateMany(
+        {
+          _id: {
+            $in: billedConsultationIds
+          }
+        },
+        {
+          isBilled: true
+        }
+      );
     }
-  );
-}
 
+    // ================= UPDATE SONOGRAPHY =================
 
-    // UPDATE SONOGRAPHY
-    if (billedSonographyIds.length > 0) {
+    if (
+      billedSonographyIds.length > 0
+    ) {
+
       await Sonography.updateMany(
         {
           _id: {
@@ -669,13 +813,77 @@ if (billedConsultationIds.length > 0) {
       );
     }
 
+    // ================= PAYMENT =================
+
+    let paidAmount =
+      Number(amount_paid);
+
+    if (
+      paidAmount >
+      bill.total_amount
+    ) {
+
+      paidAmount =
+        bill.total_amount;
+    }
+
+    bill.amount_paid =
+      paidAmount;
+
+    bill.balance_due =
+      bill.total_amount -
+      paidAmount;
+
+    bill.payment_status =
+      paidAmount === bill.total_amount
+        ? 'Paid'
+        : paidAmount > 0
+          ? 'Partial'
+          : 'Pending';
+
+    await bill.save();
+
+    // ================= CREATE PAYMENT =================
+
+    const payment =
+      new Payment({
+
+        bill_id_ref:
+          bill._id,
+
+        amount_paid:
+          paidAmount,
+
+        payment_method,
+
+        external_reference_number,
+
+        received_by_user_id_ref
+      });
+
+    await payment.save();
+
+    await payment.populate(
+      'received_by_user_id_ref',
+      'name role'
+    );
+
+    // ================= RESPONSE =================
+
     res.status(201).json({
-      message: 'Bill created.',
-      bill
+
+      message:
+        'Bill + Payment created successfully.',
+
+      bill,
+
+      payment
     });
 
   } catch (err) {
+
     console.error(err);
+
     res.status(500).json({
       message: 'Server error.'
     });
