@@ -871,60 +871,27 @@ exports.createBillWithPayment = async (req, res) => {
     );
       // ================= AUTO DISCHARGE =================
 
-if (
-  dischargePatient &&
-  ipd_admission_id_ref
-) {
+if (dischargePatient && ipd_admission_id_ref) {
 
-  const admission =
-    await IPDAdmission.findById(
-      ipd_admission_id_ref
-    );
+  const admission = await IPDAdmission.findById(ipd_admission_id_ref);
 
   if (admission) {
 
-    // FREE BED
-    const ward =
-      await Ward.findById(
-        admission.wardId
-      );
+    const dischargeDate = new Date(); // 👈 billing time = discharge time
 
-    if (ward) {
+    admission.status = 'Discharged';
 
-      const bed =
-        ward.beds.find(
-          b =>
-            b.bedNumber ===
-            admission.bedNumber
-        );
-
-      if (bed) {
-
-        bed.status = 'available';
-
-        await ward.save();
-      }
-    }
-
-    // UPDATE ADMISSION
-    admission.status =
-      'Discharged';
-
+    // ✅ only set if not already set
     admission.actualDischargeDate =
-      new Date();
+      admission.actualDischargeDate || dischargeDate;
 
     await admission.save();
 
-    // UPDATE PATIENT
-    await Patient.findByIdAndUpdate(
-      admission.patientId,
-      {
-        status: 'Discharged'
-      }
-    );
+    await Patient.findByIdAndUpdate(admission.patientId, {
+      status: 'Discharged'
+    });
   }
-}
-    // ================= RESPONSE =================
+} // ================= RESPONSE =================
 
     res.status(201).json({
 
