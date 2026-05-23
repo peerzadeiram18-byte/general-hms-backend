@@ -877,11 +877,14 @@ let {
 
 // ================= AUTO DISCHARGE =================
 
+// ================= AUTO DISCHARGE =================
+
 if (
   dischargePatient &&
   ipd_admission_id_ref
 ) {
 
+  // ✅ UPDATE IPD ADMISSION
   await IPDAdmission.findByIdAndUpdate(
 
     ipd_admission_id_ref,
@@ -893,6 +896,14 @@ if (
         discharge_date || new Date()
     }
 
+  );
+
+  // ✅ UPDATE PATIENT STATUS
+  await Patient.findByIdAndUpdate(
+    patient_id_ref,
+    {
+      status: "Discharged"
+    }
   );
 }
     res.status(201).json({
