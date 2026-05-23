@@ -258,9 +258,18 @@ exports.dischargeIPDAdmission = async (req, res) => {
       }
     }
 
-    admission.status = 'Discharged';
-    admission.actualDischargeDate = new Date();
-    await admission.save();
+ // ✅ FIND LATEST BILL OF THIS ADMISSION
+const latestBill = await Bill.findOne({
+  ipd_admission_id_ref: admission._id
+}).sort({ createdAt: -1 });
+
+// ✅ USE BILL DATE AS DISCHARGE DATE
+admission.status = 'Discharged';
+
+admission.actualDischargeDate =
+  latestBill?.createdAt || new Date();
+
+await admission.save();
 
     await Patient.findByIdAndUpdate(admission.patientId, { status: 'Discharged' });
 
