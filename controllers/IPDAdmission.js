@@ -243,6 +243,7 @@ exports.getIPDAdmissionsByPatient = async (req, res) => {
 exports.dischargeIPDAdmission = async (req, res) => {
   try {
     const { id } = req.params;
+const { dischargeDate } = req.body;
 
     const admission = await IPDAdmission.findById(id);
     if (!admission) return res.status(404).json({ message: 'Admission not found.' });
@@ -258,18 +259,10 @@ exports.dischargeIPDAdmission = async (req, res) => {
       }
     }
 
- // ✅ FIND LATEST BILL OF THIS ADMISSION
-const latestBill = await Bill.findOne({
-  ipd_admission_id_ref: admission._id
-}).sort({ createdAt: -1 });
-
-// ✅ USE BILL DATE AS DISCHARGE DATE
-admission.status = 'Discharged';
-
-admission.actualDischargeDate =
-  latestBill?.createdAt || new Date();
-
-await admission.save();
+    admission.status = 'Discharged';
+  admission.actualDischargeDate =
+  dischargeDate || new Date();
+    await admission.save();
 
     await Patient.findByIdAndUpdate(admission.patientId, { status: 'Discharged' });
 
