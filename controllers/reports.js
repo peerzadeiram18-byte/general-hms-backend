@@ -2795,196 +2795,328 @@ res.status(200).json({ totalBirths: count });
 };
 
 
-
 exports.getBillingSummaryReport = async (req, res) => {
+
   try {
-    const { startDate, endDate, billType } = req.query;
+
+    const {
+      startDate,
+      endDate,
+      billType
+    } = req.query;
 
     const match = {};
+
+    // DATE FILTER
+
     if (startDate || endDate) {
+
       match.bill_date = {};
-      if (startDate) match.bill_date.$gte = new Date(startDate);
-      if (endDate) match.bill_date.$lte = new Date(endDate);
-    }
-
-
-
-    // ✅ OPD / IPD filter
-
-if (billType === 'OPD') {
-  match.visit_id_ref = {
-    $ne: null
-  };
-}
-
-if (billType === 'IPD') {
-  match.ipd_admission_id_ref = {
-    $ne: null
-  };
-
-  
-}
-
-    const summary = await Bill.aggregate([
-      { $match: match },
-      {
-        $unwind: '$items'
-      },
-      {
-        $group: {
-          _id: '$items.item_type',
-          totalAmount: { $sum: '$items.sub_total' },
-          count: { $sum: 1 }
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          breakdown: {
-            $push: {
-              type: '$_id',
-              amount: '$totalAmount',
-              count: '$count'
-            }
-          },
-          grandTotal: { $sum: '$totalAmount' }
-        }
-      },
-      {
-        $project: {
-          _id: 0,
-          breakdown: 1,
-          grandTotal: 1
-        }
-      }
-    ]);
-
-    const paymentStatusBreakdown = await Bill.aggregate([
-      { $match: match },
-      {
-        $group: {
-          _id: '$payment_status',
-          totalAmount: { $sum: '$total_amount' }
-        }
-      }
-    ]);
-
-    // res.status(200).json({
-    //   summary: summary[0] || { breakdown: [], grandTotal: 0 },
-    //   paymentStatusBreakdown
-    // });
-    res.status(200).json({
-  totalAmount: summary[0]?.grandTotal || 0,
-  paymentStatusBreakdown
-});
-
-  } catch (error) {
-    console.error('Billing Summary Error:', error);
-    res.status(500).json({ message: 'Error generating billing summary report.' });
-  }
-};
-
-
-
-exports.getPaymentReconciliationReport = async (req, res) => {
-  try {
-    const { startDate, endDate, billType } = req.query;
-
-    const match = {};
-
-    // Date filter
-    if (startDate || endDate) {
-      match.payment_date = {};
 
       if (startDate) {
-        match.payment_date.$gte = new Date(startDate);
+        match.bill_date.$gte =
+          new Date(startDate);
       }
 
       if (endDate) {
-        match.payment_date.$lte = new Date(
-          endDate + 'T23:59:59'
-        );
+        match.bill_date.$lte =
+          new Date(endDate + 'T23:59:59');
       }
     }
 
-    let payments = await Payment.find(match)
-      .populate(
-        'received_by_user_id_ref',
-        'name role'
-      )
-      .populate({
-        path: 'bill_id_ref',
-        populate: {
-          path: 'patient_id_ref',
-          select: 'fullName patientId'
-        }
-      });
+    // ================= OPD/IPD FILTER =================
 
-    // OPD/IPD Filter
     if (billType === 'OPD') {
-      payments = payments.filter(
-        p => p.bill_id_ref?.visit_id_ref
-      );
+
+      match.visit_id_ref = {
+        $ne: null
+      };
+
     }
 
     if (billType === 'IPD') {
-      payments = payments.filter(
-        p => p.bill_id_ref?.ipd_admission_id_ref
-      );
+
+      match.ipd_admission_id_ref = {
+        $ne: null
+      };
+
     }
 
-    const methodBreakdown = {};
-    const userBreakdown = {};
-    let totalAmount = 0;
+    // ================= BILL SUMMARY =================
 
-    payments.forEach(p => {
-      totalAmount += Number(
-        p.amount_paid || 0
-      );
+    const summary = await Bill.aggregate([
 
-      const method =
-        p.payment_method || 'Unknown';
+      {
+        $match: match
+      },
 
-      if (!methodBreakdown[method]) {
-        methodBreakdown[method] = 0;
+      {
+        $unwind: '$items'
+      },
+
+      {
+        $group: {
+
+          _id: '$items.item_type',
+
+          totalAmount: {
+            $sum: '$items.sub_total'
+          },
+
+          count: {
+            $sum: 1
+          }
+        }
+      },
+
+      {
+        $group: {
+
+          _id: null,
+
+          breakdown: {
+
+            $push: {
+
+              type: '$_id',
+
+              amount: '$totalAmount',
+
+              count: '$count'
+            }
+          },
+
+          grandTotal: {
+            $sum: '$totalAmount'
+          }
+        }
+      },
+
+      {
+        $project: {
+
+          _id: 0,
+
+          breakdown: 1,
+
+          grandTotal: 1
+        }
       }
 
-      methodBreakdown[method] += Number(
-        p.amount_paid || 0
-      );
+    ]);
 
-      const user =
-        p.received_by_user_id_ref?.name ||
-        'Unknown';
+    // ================= PAYMENT STATUS =================
 
-      if (!userBreakdown[user]) {
-        userBreakdown[user] = 0;
-      }
+    const paymentStatusBreakdown =
+      await Bill.aggregate([
 
-      userBreakdown[user] += Number(
-        p.amount_paid || 0
-      );
-    });
+        {
+          $match: match
+        },
+
+        {
+          $group: {
+
+            _id: '$payment_status',
+
+            totalAmount: {
+              $sum: '$total_amount'
+            },
+
+            totalPaid: {
+              $sum: '$amount_paid'
+            },
+
+            totalBalance: {
+              $sum: '$balance_due'
+            }
+          }
+        }
+
+      ]);
 
     res.status(200).json({
-      totalReceived: totalAmount,
-      methodBreakdown,
-      userBreakdown,
-      payments
+
+      totalAmount:
+        summary[0]?.grandTotal || 0,
+
+      breakdown:
+        summary[0]?.breakdown || [],
+
+      paymentStatusBreakdown
     });
 
   } catch (error) {
+
     console.error(
-      'Payment Reconciliation Error:',
+      'Billing Summary Error:',
       error
     );
 
     res.status(500).json({
       message:
-        'Failed to generate payment reconciliation report'
+        'Error generating billing summary report.'
     });
   }
 };
+
+exports.getPaymentReconciliationReport =
+  async (req, res) => {
+
+    try {
+
+      const {
+        startDate,
+        endDate,
+        billType
+      } = req.query;
+
+      const match = {};
+
+      // ================= DATE FILTER =================
+
+      if (startDate || endDate) {
+
+        match.payment_date = {};
+
+        if (startDate) {
+
+          match.payment_date.$gte =
+            new Date(startDate);
+
+        }
+
+        if (endDate) {
+
+          match.payment_date.$lte =
+            new Date(
+              endDate + 'T23:59:59'
+            );
+        }
+      }
+
+      // ================= GET PAYMENTS =================
+
+      let payments =
+        await Payment.find(match)
+
+          .populate(
+            'received_by_user_id_ref',
+            'name role'
+          )
+
+          .populate({
+
+            path: 'bill_id_ref',
+
+            populate: [
+
+              {
+                path: 'patient_id_ref',
+                select:
+                  'fullName patientId'
+              },
+
+              {
+                path: 'visit_id_ref'
+              },
+
+              {
+                path:
+                  'ipd_admission_id_ref'
+              }
+
+            ]
+          });
+
+      // ================= OPD FILTER =================
+
+      if (billType === 'OPD') {
+
+        payments = payments.filter(
+
+          p =>
+            p.bill_id_ref?.visit_id_ref
+        );
+      }
+
+      // ================= IPD FILTER =================
+
+      if (billType === 'IPD') {
+
+        payments = payments.filter(
+
+          p =>
+            p.bill_id_ref
+              ?.ipd_admission_id_ref
+        );
+      }
+
+      // ================= BREAKDOWN =================
+
+      const methodBreakdown = {};
+
+      const userBreakdown = {};
+
+      let totalAmount = 0;
+
+      payments.forEach(p => {
+
+        totalAmount += Number(
+          p.amount_paid || 0
+        );
+
+        const method =
+          p.payment_method || 'Unknown';
+
+        if (!methodBreakdown[method]) {
+
+          methodBreakdown[method] = 0;
+        }
+
+        methodBreakdown[method] += Number(
+          p.amount_paid || 0
+        );
+
+        const user =
+          p.received_by_user_id_ref
+            ?.name || 'Unknown';
+
+        if (!userBreakdown[user]) {
+
+          userBreakdown[user] = 0;
+        }
+
+        userBreakdown[user] += Number(
+          p.amount_paid || 0
+        );
+      });
+
+      res.status(200).json({
+
+        totalReceived: totalAmount,
+
+        methodBreakdown,
+
+        userBreakdown,
+
+        payments
+      });
+
+    } catch (error) {
+
+      console.error(
+        'Payment Reconciliation Error:',
+        error
+      );
+
+      res.status(500).json({
+
+        message:
+          'Failed to generate payment reconciliation report'
+      });
+    }
+  };
 
 
 
