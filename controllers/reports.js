@@ -3029,6 +3029,12 @@ exports.getPaymentReconciliationReport =
             ]
           });
 
+      // ================= REMOVE INVALID BILLS =================
+
+      payments = payments.filter(
+        p => p.bill_id_ref
+      );
+
       // ================= OPD FILTER =================
 
       if (billType === 'OPD') {
@@ -3036,7 +3042,10 @@ exports.getPaymentReconciliationReport =
         payments = payments.filter(
 
           p =>
-            p.bill_id_ref?.visit_id_ref
+
+            p.bill_id_ref?.visit_id_ref &&
+
+            !p.bill_id_ref?.ipd_admission_id_ref
         );
       }
 
@@ -3047,8 +3056,8 @@ exports.getPaymentReconciliationReport =
         payments = payments.filter(
 
           p =>
-            p.bill_id_ref
-              ?.ipd_admission_id_ref
+
+            p.bill_id_ref?.ipd_admission_id_ref
         );
       }
 
@@ -3066,6 +3075,8 @@ exports.getPaymentReconciliationReport =
           p.amount_paid || 0
         );
 
+        // METHOD
+
         const method =
           p.payment_method || 'Unknown';
 
@@ -3077,6 +3088,8 @@ exports.getPaymentReconciliationReport =
         methodBreakdown[method] += Number(
           p.amount_paid || 0
         );
+
+        // USER
 
         const user =
           p.received_by_user_id_ref
@@ -3091,6 +3104,8 @@ exports.getPaymentReconciliationReport =
           p.amount_paid || 0
         );
       });
+
+      // ================= RESPONSE =================
 
       res.status(200).json({
 
