@@ -450,10 +450,10 @@ let {
   external_reference_number,
   received_by_user_id_ref,
 
-  dischargePatient,
+  // dischargePatient,
 
-  // ✅ ADD THIS
-  discharge_date
+  // // ✅ ADD THIS
+  // discharge_date
 
 } = req.body;
 
@@ -879,35 +879,35 @@ let {
 
 // ================= AUTO DISCHARGE =================
 
-if (
-  dischargePatient &&
-  ipd_admission_id_ref
-) {
+// if (
+//   dischargePatient &&
+//   ipd_admission_id_ref
+// ) {
 
-  // ✅ UPDATE IPD ADMISSION
-  await IPDAdmission.findByIdAndUpdate(
+//   // ✅ UPDATE IPD ADMISSION
+//   await IPDAdmission.findByIdAndUpdate(
 
-    ipd_admission_id_ref,
+//     ipd_admission_id_ref,
 
-    {
-      status: 'Discharged',
+//     {
+//       status: 'Discharged',
 
-      actualDischargeDate:
-        discharge_date || new Date()
-    }
+//       actualDischargeDate:
+//         discharge_date || new Date()
+//     }
 
-  );
+//   );
 
-  // ✅ UPDATE PATIENT STATUS
- await Patient.findByIdAndUpdate(
-  patient_id_ref,
-  {
-    status: "Discharged",
-    patientType: "Discharged"
-  },
-  { new: true }
-);
-}
+//   // ✅ UPDATE PATIENT STATUS
+//  await Patient.findByIdAndUpdate(
+//   patient_id_ref,
+//   {
+//     status: "Discharged",
+//     patientType: "Discharged"
+//   },
+//   { new: true }
+// );
+// }
     res.status(201).json({
 
       message:
