@@ -437,21 +437,25 @@ exports.createBillWithPayment = async (req, res) => {
 
   try {
 
-    let {
+let {
+  patient_id_ref,
+  ipd_admission_id_ref,
+  visit_id_ref,
+  items,
+ generated_by_user_id,
 
-      patient_id_ref,
-      ipd_admission_id_ref,
-      visit_id_ref,
-      items,
-      generated_by_user_id,
+  // PAYMENT
+  amount_paid,
+  payment_method,
+  external_reference_number,
+  received_by_user_id_ref,
 
-      // PAYMENT
-      amount_paid,
-      payment_method,
-      external_reference_number,
-      received_by_user_id_ref,
-              dischargePatient
-    } = req.body;
+  dischargePatient,
+
+  // ✅ ADD THIS
+  discharge_date
+
+} = req.body;
 
     // ================= VALIDATION =================
 
@@ -871,7 +875,26 @@ exports.createBillWithPayment = async (req, res) => {
     );
       // ================= AUTO DISCHARGE =================
 
+// ================= AUTO DISCHARGE =================
 
+if (
+  dischargePatient &&
+  ipd_admission_id_ref
+) {
+
+  await IPDAdmission.findByIdAndUpdate(
+
+    ipd_admission_id_ref,
+
+    {
+      status: 'Discharged',
+
+      actualDischargeDate:
+        discharge_date || new Date()
+    }
+
+  );
+}
     res.status(201).json({
 
       message:
