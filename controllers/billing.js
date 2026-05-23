@@ -871,27 +871,6 @@ exports.createBillWithPayment = async (req, res) => {
     );
       // ================= AUTO DISCHARGE =================
 
-if (dischargePatient && ipd_admission_id_ref) {
-
-  const admission = await IPDAdmission.findById(ipd_admission_id_ref);
-
-  if (admission) {
-
-    const dischargeDate = new Date(); // 👈 billing time = discharge time
-
-    admission.status = 'Discharged';
-
-    // ✅ only set if not already set
-    admission.actualDischargeDate =
-      admission.actualDischargeDate || dischargeDate;
-
-    await admission.save();
-
-    await Patient.findByIdAndUpdate(admission.patientId, {
-      status: 'Discharged'
-    });
-  }
-} // ================= RESPONSE =================
 
     res.status(201).json({
 
