@@ -899,12 +899,14 @@ if (
   );
 
   // ✅ UPDATE PATIENT STATUS
-  await Patient.findByIdAndUpdate(
-    patient_id_ref,
-    {
-      status: "Discharged"
-    }
-  );
+ await Patient.findByIdAndUpdate(
+  patient_id_ref,
+  {
+    status: "Discharged",
+    patientType: "Discharged"
+  },
+  { new: true }
+);
 }
     res.status(201).json({
 
