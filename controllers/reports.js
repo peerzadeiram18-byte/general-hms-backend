@@ -2934,16 +2934,25 @@ if (billType === 'IPD') {
 
       ]);
 
-    res.status(200).json({
+  // ================= BILL DETAILS =================
 
-      totalAmount:
-        summary[0]?.grandTotal || 0,
+const bills = await Bill.find(match)
+  .populate('patient_id_ref', 'fullName')
+  .sort({ createdAt: -1 });
 
-      breakdown:
-        summary[0]?.breakdown || [],
+res.status(200).json({
 
-      paymentStatusBreakdown
-    });
+  totalAmount:
+    summary[0]?.grandTotal || 0,
+
+  breakdown:
+    summary[0]?.breakdown || [],
+
+  paymentStatusBreakdown,
+
+  bills // 👈 YE IMPORTANT H
+});
+    
 
   } catch (error) {
 
