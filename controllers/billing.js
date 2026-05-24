@@ -433,6 +433,7 @@ const OPDConsultation = require('../models/OPDConsultation');
 const IPDAdmission = require('../models/IPDAdmission');
 const Ward = require('../models/Ward');
 const Patient = require('../models/Patient');
+const User = require('../models/User');
 exports.createBillWithPayment = async (req, res) => {
 
   try {
@@ -911,6 +912,10 @@ let {
 //   { new: true }
 // );
 // }
+const generatedByUser =
+  await User.findById(
+    generated_by_user_id
+  ).select('name role');
     res.status(201).json({
 
       message:
@@ -918,7 +923,9 @@ let {
 
       bill,
 
-      payment
+      payment,
+
+  generatedByUser
     });
 
   } catch (err) {
