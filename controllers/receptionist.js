@@ -187,25 +187,24 @@ const getAllPatientsHandler = async (req, res) => {
 
     const patients = await Patient.find().lean();
 
-    // ✅ attach visit data
     const patientsWithVisits = await Promise.all(
       patients.map(async (patient) => {
 
-       const visit = await Visit.findOne({
-  patientId: patient.patientId
-})
-.populate({
-  path: "assignedDoctorId",
-  populate: {
-    path: "userId",
-    select: "name"
-  }
-})
-          .sort({ createdAt: -1 }); // latest visit
+        const visits = await Visit.find({
+          patientId: patient.patientId
+        })
+        .populate({
+          path: "assignedDoctorId",
+          populate: {
+            path: "userId",
+            select: "name"
+          }
+        })
+        .sort({ createdAt: -1 });
 
         return {
           ...patient,
-          visit
+          visits
         };
       })
     );
