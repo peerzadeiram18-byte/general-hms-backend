@@ -433,7 +433,6 @@ const OPDConsultation = require('../models/OPDConsultation');
 const IPDAdmission = require('../models/IPDAdmission');
 const Ward = require('../models/Ward');
 const Patient = require('../models/Patient');
-const Visit = require('../models/Visit');
 exports.createBillWithPayment = async (req, res) => {
 
   try {
@@ -876,14 +875,7 @@ let {
     );
 
 
-    if (visit_id_ref) {
-  await Visit.findByIdAndUpdate(
-    visit_id_ref,
-    {
-      billingStatus: 'Billed'
-    }
-  );
-}
+    
       // ================= AUTO DISCHARGE =================
 
 // ================= AUTO DISCHARGE =================

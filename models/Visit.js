@@ -77,11 +77,6 @@ const visitSchema = new mongoose.Schema({
 },
 
 
-billingStatus: {
-  type: String,
-  enum: ['Pending', 'Billed'],
-  default: 'Pending'
-}
 
 },{
    timestamps:true
