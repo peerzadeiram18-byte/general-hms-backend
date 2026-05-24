@@ -2833,14 +2833,13 @@ exports.getBillingSummaryReport = async (req, res) => {
       };
 
     }
+if (billType === 'IPD') {
+  console.log("IPD filter applied");
+  // TEMP: remove strict filter for debugging
+  // match.ipd_admission_id_ref = { $ne: null };
 
-    if (billType === 'IPD') {
-
-      match.ipd_admission_id_ref = {
-        $ne: null
-      };
-
-    }
+  match.ipd_admission_id_ref = { $exists: true };
+}
 
     // ================= BILL SUMMARY =================
 
