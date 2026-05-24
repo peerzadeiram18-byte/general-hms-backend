@@ -35,6 +35,7 @@ const{getAllSpecialtiesHandler,getAllProceduresHandler,getAllWardsHandler,getAll
 
 router.post('/patients', registerPatientHandler);
 router.post('/register-and-visit', registerAndCreateVisit);
+router.get( "/patients/search", searchPatients);
 router.get('/patients', getAllPatientsHandler);
 router.get('/patients/:id', getPatientByIdHandler);
 router.get('/specialties', getAllSpecialtiesHandler);
