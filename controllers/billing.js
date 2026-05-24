@@ -433,6 +433,7 @@ const OPDConsultation = require('../models/OPDConsultation');
 const IPDAdmission = require('../models/IPDAdmission');
 const Ward = require('../models/Ward');
 const Patient = require('../models/Patient');
+const Visit = require('../models/Visit');
 exports.createBillWithPayment = async (req, res) => {
 
   try {
