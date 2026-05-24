@@ -874,6 +874,13 @@ let {
       'received_by_user_id_ref',
       'name role'
     );
+    const populatedPayment =
+  await Payment.findById(
+    payment._id
+  ).populate(
+    'received_by_user_id_ref',
+    'name role'
+  );
 
 
     
@@ -925,7 +932,7 @@ const generatedByUser =
 
       payment,
 
-  generatedByUser
+  payment: populatedPayment,
     });
 
   } catch (err) {
