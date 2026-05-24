@@ -434,6 +434,30 @@ const IPDAdmission = require('../models/IPDAdmission');
 const Ward = require('../models/Ward');
 const Patient = require('../models/Patient');
 const User = require('../models/User');
+const generateBillId = async () => {
+
+  const currentYear = new Date().getFullYear();
+
+  const lastBill = await Bill.findOne({
+    billId: {
+      $regex: `^BILL${currentYear}`
+    }
+  }).sort({ createdAt: -1 });
+
+  let nextNumber = 1;
+
+  if (lastBill?.billId) {
+
+    const lastNumber =
+      parseInt(
+        lastBill.billId.slice(-4)
+      );
+
+    nextNumber = lastNumber + 1;
+  }
+
+  return `BILL${currentYear}${String(nextNumber).padStart(4, '0')}`;
+};
 exports.createBillWithPayment = async (req, res) => {
 
   try {
@@ -739,10 +763,12 @@ let {
       });
     }
 
+    const generatedBillId =
+  await generateBillId();
     // ================= CREATE BILL =================
 
     const bill = new Bill({
-
+          billId: generatedBillId,
       patient_id_ref,
 
       ipd_admission_id_ref:
@@ -949,7 +975,9 @@ exports.getBillById = async (req, res) => {
   try {
 
     const bill = await Bill
-      .findById(req.params.id)
+  .findOne({
+    billId: req.params.id
+  })
       .populate({
         path: 'patient_id_ref',
         select: 'fullName'

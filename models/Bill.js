@@ -10,6 +10,10 @@ const BillItemSchema = new mongoose.Schema({
 }, { _id: false });
 
 const BillSchema = new mongoose.Schema({
+   billId: {
+    type: String,
+    unique: true
+  },
   patient_id_ref: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', required: true },
   visit_id_ref: { type: mongoose.Schema.Types.ObjectId, ref: 'Visit' },
   ipd_admission_id_ref: { type: mongoose.Schema.Types.ObjectId, ref: 'IPDAdmission' },
