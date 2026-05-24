@@ -22,6 +22,8 @@ const generatePatientId = () => {
 const registerAndCreateVisit = async (req, res) => {
   try {
     const {
+        existingPatientId,
+
       fullName, age, gender, address, dob,
       contactNumber, email, aadhaarNumber,
       relatives,
@@ -44,17 +46,20 @@ const registerAndCreateVisit = async (req, res) => {
     const patientId = generatePatientId();
 let patient;
 
-// Existing patient check
-patient = await Patient.findOne({
-  $or: [
-    { contactNumber },
-    { aadhaarNumber }
-  ]
-});
+// ✅ EXISTING PATIENT
+if (existingPatientId) {
 
-if (!patient) {
+  patient = await Patient.findById(existingPatientId);
 
-  // NEW PATIENT
+  if (!patient) {
+    return res.status(404).json({
+      message: "Patient not found."
+    });
+  }
+
+} else {
+
+  // ✅ NEW PATIENT
   const patientId = generatePatientId();
 
   patient = new Patient({
