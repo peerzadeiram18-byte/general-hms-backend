@@ -42,22 +42,36 @@ const registerAndCreateVisit = async (req, res) => {
 
     // ✅ CREATE PATIENT
     const patientId = generatePatientId();
+let patient;
 
-    const patient = new Patient({
-      patientId,
-      fullName,
-      age,
-      gender,
-      address,
-      dob,
-      contactNumber,
-      email,
-      aadhaarNumber,
-      relatives
-    });
+// Existing patient check
+patient = await Patient.findOne({
+  $or: [
+    { contactNumber },
+    { aadhaarNumber }
+  ]
+});
 
-    await patient.save();
+if (!patient) {
 
+  // NEW PATIENT
+  const patientId = generatePatientId();
+
+  patient = new Patient({
+    patientId,
+    fullName,
+    age,
+    gender,
+    address,
+    dob,
+    contactNumber,
+    email,
+    aadhaarNumber,
+    relatives
+  });
+
+  await patient.save();
+}
     // 🔥 IMPORTANT CHANGE
     // OPD -> directly Waiting
     // IPD -> Registered
