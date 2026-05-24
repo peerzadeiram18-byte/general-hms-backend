@@ -146,28 +146,28 @@ const searchPatients = async (req, res) => {
       });
     }
 
-    const patients = await Patient.find({
-      $or: [
-        {
-          fullName: {
-            $regex: query,
-            $options: "i"
-          }
-        },
-        {
-          patientId: {
-            $regex: query,
-            $options: "i"
-          }
-        },
-        {
-          contactNumber: {
-            $regex: query,
-            $options: "i"
-          }
-        }
-      ]
-    }).limit(10);
+const patients = await Patient.find({
+  $or: [
+    {
+      fullName: {
+        $regex: query,
+        $options: "i"
+      }
+    },
+    {
+      patientId: {
+        $regex: query,
+        $options: "i"
+      }
+    },
+    {
+      contactNumber: {
+        $regex: query,
+        $options: "i"
+      }
+    }
+  ]
+}).select("_id fullName patientId contactNumber age gender dob address aadhaarNumber relatives");
 
     res.status(200).json({
       patients
