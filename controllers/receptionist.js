@@ -5,6 +5,7 @@ const Doctor = require('../models/Doctor');
 const Specialty = require('../models/Specialty')
 const ProcedureSchedule = require('../models/ProcedureSchedule');
 
+const Patient = require("../models/Patient");
 const {  getIO } = require('../utils/sockets');
 
 
@@ -131,6 +132,54 @@ if (existingPatientId) {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+
+const searchPatients = async (req, res) => {
+  try {
+
+    const { query } = req.query;
+
+    if (!query) {
+      return res.status(200).json({
+        patients: []
+      });
+    }
+
+    const patients = await Patient.find({
+      $or: [
+        {
+          fullName: {
+            $regex: query,
+            $options: "i"
+          }
+        },
+        {
+          patientId: {
+            $regex: query,
+            $options: "i"
+          }
+        },
+        {
+          contactNumber: {
+            $regex: query,
+            $options: "i"
+          }
+        }
+      ]
+    }).limit(10);
+
+    res.status(200).json({
+      patients
+    });
+
+  } catch (err) {
+    console.log(err);
+
+    res.status(500).json({
+      message: "Server Error"
+    });
   }
 };
 
@@ -647,7 +696,7 @@ const getUnbilledProceduresForPatientHandler = async (req, res) => {
 };
 
 module.exports = {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,registerAndCreateVisit,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler
-                ,getAvailableDoctorsHandler,getActivePatientsHandler,getUnbilledProceduresForPatientHandler}
+                ,getAvailableDoctorsHandler,getActivePatientsHandler,searchPatients,getUnbilledProceduresForPatientHandler}
 
 
 // module.exports = {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,createVisitHandler,getVisitsByPatientHandler, getPrescriptionsByPatientHandler

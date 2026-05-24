@@ -28,8 +28,8 @@
 // module.exports = router;
 
 const express = require("express");
-const {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler
-        ,getAvailableDoctorsHandler,registerAndCreateVisit,getActivePatientsHandler,getUnbilledProceduresForPatientHandler}= require("../controllers/receptionist")
+const {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler,
+    searchPatients,getAvailableDoctorsHandler,registerAndCreateVisit,getActivePatientsHandler,getUnbilledProceduresForPatientHandler}= require("../controllers/receptionist")
 const{getAllSpecialtiesHandler,getAllProceduresHandler,getAllWardsHandler,getAllOperationTheatersHandler,getAllRoomCategoriesHandler,getAllReferralPartnersHandler, getAllDoctorsHandler,getAllLabourRoomsHandler} = require("../controllers/admin")
         const router = express.Router();
 
@@ -51,6 +51,6 @@ router.get('/procedures', getAllProceduresHandler);
 router.get('/labour-rooms', getAllLabourRoomsHandler);
 router.get('/patients/active', getActivePatientsHandler);
 router.get('/procedures/unbilled/:patientId', getUnbilledProceduresForPatientHandler);
-
+router.get( "/patients/search",searchPatients);
 
 module.exports = router;
