@@ -873,6 +873,16 @@ let {
       'received_by_user_id_ref',
       'name role'
     );
+
+
+    if (visit_id_ref) {
+  await Visit.findByIdAndUpdate(
+    visit_id_ref,
+    {
+      billingStatus: 'Billed'
+    }
+  );
+}
       // ================= AUTO DISCHARGE =================
 
 // ================= AUTO DISCHARGE =================
