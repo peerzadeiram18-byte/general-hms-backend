@@ -859,143 +859,89 @@ res.status(200).json({ totalBirths: count });
 
 
 exports.getBillingSummaryReport = async (req, res) => {
-
   try {
-
-    const {
-      startDate,
-      endDate,
-      billType
-    } = req.query;
+    const { startDate, endDate, billType } = req.query;
 
     const match = {};
 
     // DATE FILTER
-
     if (startDate || endDate) {
-
       match.bill_date = {};
+      if (startDate) match.bill_date.$gte = new Date(startDate);
+      if (endDate) match.bill_date.$lte = new Date(endDate + "T23:59:59");
+    }
 
-      if (startDate) {
-        match.bill_date.$gte =
-          new Date(startDate);
+    // IPD / OPD FILTER
+    if (billType === "OPD") {
+      match.visit_id_ref = { $ne: null };
+    }
+
+    if (billType === "IPD") {
+      match.ipd_admission_id_ref = { $exists: true };
+    }
+
+    // ================= SUMMARY =================
+    const summary = await Bill.aggregate([
+      { $match: match },
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.item_type",
+          totalAmount: { $sum: "$items.sub_total" },
+          count: { $sum: 1 }
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          breakdown: {
+            $push: {
+              type: "$_id",
+              amount: "$totalAmount",
+              count: "$count"
+            }
+          },
+          grandTotal: { $sum: "$totalAmount" }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          breakdown: 1,
+          grandTotal: 1
+        }
       }
-
-      if (endDate) {
-        match.bill_date.$lte =
-  
-        new Date(endDate + 'T23:59:59');
-      }
-    }
-
-    // ================= OPD/IPD FILTER =================
-
-    if (billType === 'OPD') {
-
-      match.visit_id_ref = {
-        $ne: null
-      };
-
-    }
-if (billType === 'IPD') {
-  console.log("IPD filter applied");
-  // TEMP: remove strict filter for debugging
-  // match.ipd_admission_id_ref = { $ne: null };
-
-  match.ipd_admission_id_ref = { $exists: true };
-}
-
-    // ================= BILL SUMMARY =================
-
-  const bills = await Bill.aggregate([
-  { $match: match },
-
-  {
-    $lookup: {
-      from: "payments",
-      localField: "_id",
-      foreignField: "bill_id_ref",
-      as: "payments"
-    }
-  },
-
-  {
-    $addFields: {
-      totalPaid: { $sum: "$payments.amount_paid" }
-    }
-  },
-
-  {
-    $project: {
-      patient_id_ref: 1,
-      total_amount: 1,
-      payment_status: 1,
-      totalPaid: 1,
-      payments: 1
-    }
-  }
-]);
+    ]);
 
     // ================= PAYMENT STATUS =================
-
-    const paymentStatusBreakdown =
-      await Bill.aggregate([
-
-        {
-          $match: match
-        },
-
-        {
-          $group: {
-
-            _id: '$payment_status',
-
-            totalAmount: {
-              $sum: '$total_amount'
-            },
-
-            totalPaid: {
-              $sum: '$amount_paid'
-            },
-
-            totalBalance: {
-              $sum: '$balance_due'
-            }
-          }
+    const paymentStatusBreakdown = await Bill.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$payment_status",
+          totalAmount: { $sum: "$total_amount" },
+          totalPaid: { $sum: "$amount_paid" },
+          totalBalance: { $sum: "$balance_due" }
         }
+      }
+    ]);
 
-      ]);
+    // ================= BILL LIST =================
+    const billList = await Bill.find(match)
+      .populate("patient_id_ref", "fullName")
+      .sort({ createdAt: -1 });
 
-  // ================= BILL DETAILS =================
-
-const bills = await Bill.find(match)
-  .populate('patient_id_ref', 'fullName')
-  .sort({ createdAt: -1 });
-
-res.status(200).json({
-
-  totalAmount:
-    summary[0]?.grandTotal || 0,
-
-  breakdown:
-    summary[0]?.breakdown || [],
-
-  paymentStatusBreakdown,
-
-  bills // 👈 YE IMPORTANT H
-});
-    
+    return res.status(200).json({
+      totalAmount: summary[0]?.grandTotal || 0,
+      breakdown: summary[0]?.breakdown || [],
+      paymentStatusBreakdown,
+      bills: billList
+    });
 
   } catch (error) {
-
-    console.error(
-      'Billing Summary Error:',
-      error
-    );
-
+    console.error("Billing Summary Error:", error);
     res.status(500).json({
-      message:
-        'Error generating billing summary report.'
+      message: "Error generating billing summary report."
     });
   }
 };
