@@ -11,6 +11,24 @@ router.post(
   '/bill-with-payment',
   billing.createBillWithPayment
 );
+router.put(
+  "/bills/:id",
+
+  billing.updateBill
+);
+router.put(
+  "/payments/:id",billing.updatePayment
+);
+
+router.delete(
+  "/payments/:id",billing.deletePayment
+);
+
+router.delete(
+  "/bills/:id",
+
+ billing.deleteBill
+);
 router.get('/payments/:billId', billing.getPaymentsForBill);
 router.get('/manual-charge-items', getAllManualChargeItemsHandler);
 router.get('/schedules/:patientId', getSchedulesByPatient);

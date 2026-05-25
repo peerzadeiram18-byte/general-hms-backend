@@ -352,3 +352,62 @@ console.log("Fetched reports with populated recordedByUserId:", JSON.stringify(r
         res.status(500).json({ message: 'Server error.' });
     }
 };
+exports.updateDailyReport = async (req, res) => {
+  try {
+
+    const updatedReport =
+      await DailyProgressReport.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        { new: true }
+      );
+
+    if (!updatedReport) {
+      return res.status(404).json({
+        message: "Report not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Report updated",
+      report: updatedReport
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+};
+exports.deleteDailyReport = async (req, res) => {
+  try {
+
+    const deletedReport =
+      await DailyProgressReport.findByIdAndDelete(
+        req.params.id
+      );
+
+    if (!deletedReport) {
+      return res.status(404).json({
+        message: "Report not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Report deleted successfully"
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+};

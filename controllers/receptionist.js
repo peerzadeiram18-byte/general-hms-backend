@@ -221,61 +221,105 @@ const getAllPatientsHandler = async (req, res) => {
     });
   }
 };
-const registerPatientHandler = async (req, res) => {
+const updatePatientHandler = async (req, res) => {
   try {
-    const { fullName, gender, age, address, dob, contactNumber, email, aadhaarNumber,abhaNumber, relatives } = req.body;
 
-    // Required fields
-    if (!fullName || !gender || !age || !address) {
-      return res.status(400).json({ message: "Name, Gender, Age, and Address are required." });
-    }
+    const { id } = req.params;
 
-    // Optional validations
-    if (contactNumber && contactNumber.length !== 10) {
-      return res.status(400).json({ message: "Contact number must be exactly 10 digits." });
-    }
-      if (abhaNumber && abhaNumber.length !== 14) {
-      return res.status(400).json({
-        message: "ABHA number must be exactly 14 digits."
-      });
-    }
-    if (aadhaarNumber && aadhaarNumber.length !== 12) {
-      return res.status(400).json({ message: "Aadhaar number must be exactly 12 digits." });
-    }
+    const updatedPatient =
+      await Patient.findByIdAndUpdate(
+        id,
+        req.body,
+        { new: true }
+      );
 
-    if (relatives && relatives.length > 3) {
-      return res.status(400).json({ message: "Maximum of 3 relatives allowed." });
-    }
-
-    const patientId = generatePatientId(); // your function
-
-    const patientData = {
-      patientId,
-      fullName,
-      dob: dob || null,
-      age,
-      gender,
-      contactNumber: contactNumber || null,
-      email: email || null,
-      address,
-      aadhaarNumber: aadhaarNumber?.trim() || undefined, // undefined avoids null conflicts
-      abhaNumber: abhaNumber?.trim() || undefined,
-      relatives: relatives?.length ? relatives : []
-    };
-
-    const patient = new Patient(patientData);
-    await patient.save();
-
-    res.status(201).json({ message: "Patient registered successfully.", patient });
+    res.status(200).json(updatedPatient);
 
   } catch (error) {
-    console.error("Register Patient Error:", error);
-    if (error.code === 11000) {
-      return res.status(400).json({ message: "Duplicate Aadhaar number detected." });
-    }
-    res.status(500).json({ message: "Server error." });
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Server Error",
+    });
   }
-}
+};
+const deletePatientHandler = async (req, res) => {
+  try {
+
+    const { id } = req.params;
+
+    await Patient.findByIdAndDelete(id);
+
+    res.status(200).json({
+      message: "Patient deleted successfully",
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Server Error",
+    });
+  }
+};
+
+// const registerPatientHandler = async (req, res) => {
+//   try {
+//     const { fullName, gender, age, address, dob, contactNumber, email, aadhaarNumber,abhaNumber, relatives } = req.body;
+
+//     // Required fields
+//     if (!fullName || !gender || !age || !address) {
+//       return res.status(400).json({ message: "Name, Gender, Age, and Address are required." });
+//     }
+
+//     // Optional validations
+//     if (contactNumber && contactNumber.length !== 10) {
+//       return res.status(400).json({ message: "Contact number must be exactly 10 digits." });
+//     }
+//       if (abhaNumber && abhaNumber.length !== 14) {
+//       return res.status(400).json({
+//         message: "ABHA number must be exactly 14 digits."
+//       });
+//     }
+//     if (aadhaarNumber && aadhaarNumber.length !== 12) {
+//       return res.status(400).json({ message: "Aadhaar number must be exactly 12 digits." });
+//     }
+
+//     if (relatives && relatives.length > 3) {
+//       return res.status(400).json({ message: "Maximum of 3 relatives allowed." });
+//     }
+
+//     const patientId = generatePatientId(); // your function
+
+//     const patientData = {
+//       patientId,
+//       fullName,
+//       dob: dob || null,
+//       age,
+//       gender,
+//       contactNumber: contactNumber || null,
+//       email: email || null,
+//       address,
+//       aadhaarNumber: aadhaarNumber?.trim() || undefined, // undefined avoids null conflicts
+//       abhaNumber: abhaNumber?.trim() || undefined,
+//       relatives: relatives?.length ? relatives : []
+//     };
+
+//     const patient = new Patient(patientData);
+//     await patient.save();
+
+//     res.status(201).json({ message: "Patient registered successfully.", patient });
+
+//   } catch (error) {
+//     console.error("Register Patient Error:", error);
+//     if (error.code === 11000) {
+//       return res.status(400).json({ message: "Duplicate Aadhaar number detected." });
+//     }
+//     res.status(500).json({ message: "Server error." });
+//   }
+// }
 const getPatientByIdHandler = async (req, res) => {
     try {
         const { id } = req.params;
@@ -454,74 +498,74 @@ const getAvailableDoctorsHandler = async (req, res) => {
 //   return `OPD-${Date.now()}`;
 // };
 
-const createVisitHandler = async (req, res) => {
-  try {
-    const { patientId, visitType, referredBy, assignedDoctorId, payment } = req.body;
+// const createVisitHandler = async (req, res) => {
+//   try {
+//     const { patientId, visitType, referredBy, assignedDoctorId, payment } = req.body;
 
-    if (!patientId || !visitType || !assignedDoctorId) {
-      return res.status(400).json({
-        message: 'patientId, visitType, and assignedDoctorId are required.'
-      });
-    }
+//     if (!patientId || !visitType || !assignedDoctorId) {
+//       return res.status(400).json({
+//         message: 'patientId, visitType, and assignedDoctorId are required.'
+//       });
+//     }
 
-    if (visitType === 'OPD') {
-      if (!payment || payment.amount <= 0 || payment.isPaid !== true) {
-        return res.status(400).json({
-          message: 'Valid OPD payment is required.'
-        });
-      }
-    }
+//     if (visitType === 'OPD') {
+//       if (!payment || payment.amount <= 0 || payment.isPaid !== true) {
+//         return res.status(400).json({
+//           message: 'Valid OPD payment is required.'
+//         });
+//       }
+//     }
 
-    const patient = await Patient.findOne({ patientId: patientId.trim() });
-    if (!patient) {
-      return res.status(404).json({ message: 'Patient not found.' });
-    }
+//     const patient = await Patient.findOne({ patientId: patientId.trim() });
+//     if (!patient) {
+//       return res.status(404).json({ message: 'Patient not found.' });
+//     }
 
-    const doctor = await Doctor.findById(assignedDoctorId).populate('userId', 'name');
+//     const doctor = await Doctor.findById(assignedDoctorId).populate('userId', 'name');
 
-    let referralPartnerId = null;
+//     let referralPartnerId = null;
 
-    if (referredBy) {
-      const referralPartner = await ReferralPartner.findById(referredBy);
-      if (!referralPartner) {
-        return res.status(404).json({ message: 'Referral Partner not found.' });
-      }
-      referralPartnerId = referralPartner._id;
-    }
+//     if (referredBy) {
+//       const referralPartner = await ReferralPartner.findById(referredBy);
+//       if (!referralPartner) {
+//         return res.status(404).json({ message: 'Referral Partner not found.' });
+//       }
+//       referralPartnerId = referralPartner._id;
+//     }
 
-    // ✅ ONLY OPD GETS RECEIPT NUMBER
-    // let receiptNumber;
-    // if (visitType === 'OPD') {
-    //   receiptNumber = generateReceiptNumber();
-    // }
+//     // ✅ ONLY OPD GETS RECEIPT NUMBER
+//     // let receiptNumber;
+//     // if (visitType === 'OPD') {
+//     //   receiptNumber = generateReceiptNumber();
+//     // }
 
-    const newVisit = new Visit({
-      patientId: patient.patientId,
-      patientDbId: patient._id,
-      visitType,
-      assignedDoctorId,
-      referredBy: referralPartnerId,
-      // receiptNumber,
-      status: 'Registered',
-      payment: visitType === 'OPD' ? payment : undefined
-    });
+//     const newVisit = new Visit({
+//       patientId: patient.patientId,
+//       patientDbId: patient._id,
+//       visitType,
+//       assignedDoctorId,
+//       referredBy: referralPartnerId,
+//       // receiptNumber,
+//       status: 'Registered',
+//       payment: visitType === 'OPD' ? payment : undefined
+//     });
 
-    await newVisit.save();
+//     await newVisit.save();
 
-    res.status(201).json({
-      message: 'Visit created successfully.',
-      visit: {
-        ...newVisit.toObject(),
-        patientName: patient.fullName,
-        doctorName: doctor?.userId?.name || ''
-      }
-    });
+//     res.status(201).json({
+//       message: 'Visit created successfully.',
+//       visit: {
+//         ...newVisit.toObject(),
+//         patientName: patient.fullName,
+//         doctorName: doctor?.userId?.name || ''
+//       }
+//     });
 
-  } catch (error) {
-    console.error('Create Visit Error:', error);
-    res.status(500).json({ message: 'Server error.' });
-  }
-};
+//   } catch (error) {
+//     console.error('Create Visit Error:', error);
+//     res.status(500).json({ message: 'Server error.' });
+//   }
+// };
 
 // const addPrescriptionHandler = async (req, res) => {
 //   try {
@@ -614,48 +658,48 @@ const getVisitsByPatientHandler = async (req, res) => {
 // };
 
 
-const updateVisitStatusHandler = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { newStatus, declineReason } = req.body;
+// const updateVisitStatusHandler = async (req, res) => {
+//     try {
+//         const { id } = req.params;
+//         const { newStatus, declineReason } = req.body;
 
-        const allowedStatuses = ['Waiting', 'Declined', 'Completed'];
+//         const allowedStatuses = ['Waiting', 'Declined', 'Completed'];
 
-        if (!newStatus || !allowedStatuses.includes(newStatus)) {
-            return res.status(400).json({ message: `Invalid status. Allowed statuses: ${allowedStatuses.join(', ')}` });
-        }
+//         if (!newStatus || !allowedStatuses.includes(newStatus)) {
+//             return res.status(400).json({ message: `Invalid status. Allowed statuses: ${allowedStatuses.join(', ')}` });
+//         }
 
-        if (newStatus === 'Declined' && (!declineReason || declineReason.trim() === '')) {
-            return res.status(400).json({ message: 'declineReason is required when visit is declined.' });
-        }
+//         if (newStatus === 'Declined' && (!declineReason || declineReason.trim() === '')) {
+//             return res.status(400).json({ message: 'declineReason is required when visit is declined.' });
+//         }
 
-        const visit = await Visit.findById(id).populate('patientDbId');
-        if (!visit) {
-            return res.status(404).json({ message: 'Visit not found.' });
-        }
+//         const visit = await Visit.findById(id).populate('patientDbId');
+//         if (!visit) {
+//             return res.status(404).json({ message: 'Visit not found.' });
+//         }
 
-        visit.status = newStatus;
+//         visit.status = newStatus;
 
-        if (newStatus === 'Declined') {
-            visit.declineReason = declineReason.trim();
-        } else {
-            visit.declineReason = undefined;
-        }
-        await visit.save();
-        if (newStatus === 'Waiting') {
+//         if (newStatus === 'Declined') {
+//             visit.declineReason = declineReason.trim();
+//         } else {
+//             visit.declineReason = undefined;
+//         }
+//         await visit.save();
+//         if (newStatus === 'Waiting') {
 
-            getIO().to(`doctor_${visit.assignedDoctorId}`).emit('newAssignedPatient', {
-                doctorId: visit.assignedDoctorId,
-                visitId: visit._id,
-                patientName: visit.patientDbId.fullName || 'New patient',
-            });
-        }
-        res.status(200).json({ message: 'Visit status updated successfully.', visit });
-    } catch (error) {
-        console.error('Update Visit Status Error:', error);
-        res.status(500).json({ message: 'Server error.' });
-    }
-};
+//             getIO().to(`doctor_${visit.assignedDoctorId}`).emit('newAssignedPatient', {
+//                 doctorId: visit.assignedDoctorId,
+//                 visitId: visit._id,
+//                 patientName: visit.patientDbId.fullName || 'New patient',
+//             });
+//         }
+//         res.status(200).json({ message: 'Visit status updated successfully.', visit });
+//     } catch (error) {
+//         console.error('Update Visit Status Error:', error);
+//         res.status(500).json({ message: 'Server error.' });
+//     }
+// };
 
 
 const getActivePatientsHandler = async (req, res) => {
@@ -694,7 +738,7 @@ const getUnbilledProceduresForPatientHandler = async (req, res) => {
 };
 
 module.exports = {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,registerAndCreateVisit,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler
-                ,getAvailableDoctorsHandler,getActivePatientsHandler,searchPatients,getUnbilledProceduresForPatientHandler}
+                ,getAvailableDoctorsHandler,deletePatientHandler,getActivePatientsHandler,searchPatients,getUnbilledProceduresForPatientHandler}
 
 
 // module.exports = {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,createVisitHandler,getVisitsByPatientHandler, getPrescriptionsByPatientHandler

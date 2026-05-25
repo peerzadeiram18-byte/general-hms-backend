@@ -7,6 +7,25 @@ const {
   restrictToLoggedInUserOnly
 } = require("../middlewares/auth");
 
+router.get(
+  "/:id",
+  restrictToLoggedInUserOnly,
+  ctrl.getSingleSonography
+);
+
+// ✅ UPDATE
+router.put(
+  "/:id",
+  restrictToLoggedInUserOnly,
+  ctrl.updateSonography
+);
+
+// DELETE
+router.delete(
+  "/:id",
+  restrictToLoggedInUserOnly,
+  ctrl.deleteSonography
+);
 
 // CREATE
 router.post(

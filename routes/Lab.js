@@ -75,7 +75,26 @@ router.post(
 //   restrictToDesignation(['Pathologist']),
 //   labController.getPendingPayments
 // );
+// GET SINGLE
+router.get(
+  "/tests/:id",
+  restrictToLoggedInUserOnly,
+  labController.getSingleLabTest
+);
 
+// UPDATE
+router.put(
+  "/tests/:id",
+  restrictToLoggedInUserOnly,
+  labController.updateLabTest
+);
+
+// DELETE
+router.delete(
+  "/tests/:id",
+  restrictToLoggedInUserOnly,
+  labController.deleteLabTest
+);
 // ✅ ALL payments (history + pending)
 router.get(
   '/payments/all',

@@ -79,7 +79,94 @@ exports.addTestResult = async (req, res) => {
   }
 };
 
+// GET SINGLE
+exports.getSingleLabTest = async (req, res) => {
+  try {
+    const test = await LabTest.findById(req.params.id)
+      .populate("patientId");
 
+    if (!test) {
+      return res.status(404).json({
+        message: "Lab test not found"
+      });
+    }
+
+    const payment = await LabPayment.findOne({
+      testId: test._id
+    });
+
+    res.json({
+      ...test.toObject(),
+      payment: payment || null
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+
+// UPDATE
+exports.updateLabTest = async (req, res) => {
+  try {
+
+    const updated = await LabTest.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        message: "Lab test not found"
+      });
+    }
+
+    res.json({
+      message: "Lab test updated successfully",
+      test: updated
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+
+// DELETE
+exports.deleteLabTest = async (req, res) => {
+  try {
+
+    const deleted = await LabTest.findByIdAndDelete(
+      req.params.id
+    );
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: "Lab test not found"
+      });
+    }
+
+    // OPTIONAL PAYMENT DELETE
+    await LabPayment.deleteMany({
+      testId: req.params.id
+    });
+
+    res.json({
+      message: "Lab test deleted successfully"
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
 
 // Get appointments (simple: lab tests with future date)
 exports.getAppointments = async (req, res) => {

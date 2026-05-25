@@ -156,8 +156,66 @@ exports.getAllAnesthesiaRecords = async (req, res) => {
   }
 };
 
+// UPDATE ANESTHESIA RECORD
+exports.updateAnesthesiaRecord = async (req, res) => {
+  try {
+    const { id } = req.params;
 
+    const updatedRecord =
+      await AnesthesiaRecord.findByIdAndUpdate(
+        id,
+        req.body,
+        {
+          new: true,
+          runValidators: true
+        }
+      );
 
+    if (!updatedRecord) {
+      return res.status(404).json({
+        message: "Record not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Record updated successfully",
+      record: updatedRecord
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+// DELETE ANESTHESIA RECORD
+exports.deleteAnesthesiaRecord = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deletedRecord =
+      await AnesthesiaRecord.findByIdAndDelete(id);
+
+    if (!deletedRecord) {
+      return res.status(404).json({
+        message: "Record not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Record deleted successfully"
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
 exports.createLabourRoomDetail = async (req, res) => {
 
     try {

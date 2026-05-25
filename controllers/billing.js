@@ -1030,82 +1030,200 @@ exports.getBillsByPatient = async (req, res) => {
     });
   }
 };
-
-exports.addPaymentToBill = async (req, res) => {
+exports.updateBill = async (req, res) => {
   try {
 
-    const {
-      bill_id_ref,
-      amount_paid,
-      payment_method,
-      external_reference_number,
-      received_by_user_id_ref
-    } = req.body;
+    const { id } = req.params;
 
-    if (
-      !bill_id_ref ||
-      amount_paid === undefined ||
-      !payment_method ||
-      !received_by_user_id_ref
-    ) {
-      return res.status(400).json({
-        message: 'Missing payment info.'
-      });
-    }
+    const updatedBill =
+      await Bill.findByIdAndUpdate(
+        id,
+        req.body,
+        {
+          new: true,
+          runValidators: true
+        }
+      );
 
-    const bill = await Bill.findById(bill_id_ref);
-
-    if (!bill) {
+    if (!updatedBill) {
       return res.status(404).json({
-        message: 'Bill not found.'
+        message: "Bill not found"
       });
     }
 
-    bill.amount_paid += amount_paid;
-
-    if (bill.amount_paid >= bill.total_amount) {
-      bill.amount_paid = bill.total_amount;
-    }
-
-    bill.balance_due =
-      bill.total_amount - bill.amount_paid;
-
-    bill.payment_status =
-      bill.amount_paid === bill.total_amount
-        ? 'Paid'
-        : 'Partial';
-
-    await bill.save();
-
-    const payment = new Payment({
-      bill_id_ref,
-      amount_paid,
-      payment_method,
-      external_reference_number,
-      received_by_user_id_ref
+    res.status(200).json({
+      message: "Bill updated successfully",
+      bill: updatedBill
     });
 
-    await payment.save();
+  } catch (error) {
 
-    await payment.populate(
-      'received_by_user_id_ref',
-      'name role'
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+};
+exports.deleteBill = async (req, res) => {
+  try {
+
+    const { id } = req.params;
+
+    const deletedBill =
+      await Bill.findByIdAndDelete(id);
+
+    if (!deletedBill) {
+      return res.status(404).json({
+        message: "Bill not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Bill deleted successfully"
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+
+  }
+};
+// exports.addPaymentToBill = async (req, res) => {
+//   try {
+
+//     const {
+//       bill_id_ref,
+//       amount_paid,
+//       payment_method,
+//       external_reference_number,
+//       received_by_user_id_ref
+//     } = req.body;
+
+//     if (
+//       !bill_id_ref ||
+//       amount_paid === undefined ||
+//       !payment_method ||
+//       !received_by_user_id_ref
+//     ) {
+//       return res.status(400).json({
+//         message: 'Missing payment info.'
+//       });
+//     }
+
+//     const bill = await Bill.findById(bill_id_ref);
+
+//     if (!bill) {
+//       return res.status(404).json({
+//         message: 'Bill not found.'
+//       });
+//     }
+
+//     bill.amount_paid += amount_paid;
+
+//     if (bill.amount_paid >= bill.total_amount) {
+//       bill.amount_paid = bill.total_amount;
+//     }
+
+//     bill.balance_due =
+//       bill.total_amount - bill.amount_paid;
+
+//     bill.payment_status =
+//       bill.amount_paid === bill.total_amount
+//         ? 'Paid'
+//         : 'Partial';
+
+//     await bill.save();
+
+//     const payment = new Payment({
+//       bill_id_ref,
+//       amount_paid,
+//       payment_method,
+//       external_reference_number,
+//       received_by_user_id_ref
+//     });
+
+//     await payment.save();
+
+//     await payment.populate(
+//       'received_by_user_id_ref',
+//       'name role'
+//     );
+
+//     res.status(201).json({
+//       message: 'Payment recorded.',
+//       payment,
+//       updatedBill: bill
+//     });
+
+//   } catch (err) {
+//     console.error(err);
+//     res.status(500).json({
+//       message: 'Server error.'
+//     });
+//   }
+// };
+// UPDATE PAYMENT
+exports.updatePayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const updatedPayment = await Payment.findByIdAndUpdate(
+      id,
+      req.body,
+      { new: true }
     );
 
-    res.status(201).json({
-      message: 'Payment recorded.',
-      payment,
-      updatedBill: bill
+    if (!updatedPayment) {
+      return res.status(404).json({
+        message: "Payment not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Payment updated successfully",
+      payment: updatedPayment
     });
 
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
+
     res.status(500).json({
-      message: 'Server error.'
+      message: "Server error"
     });
   }
 };
 
+// DELETE PAYMENT
+exports.deletePayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deleted = await Payment.findByIdAndDelete(id);
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: "Payment not found"
+      });
+    }
+
+    res.status(200).json({
+      message: "Payment deleted successfully"
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
 exports.getPaymentsForBill = async (req, res) => {
   try {
 

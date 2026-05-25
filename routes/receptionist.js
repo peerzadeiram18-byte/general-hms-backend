@@ -29,13 +29,15 @@
 
 const express = require("express");
 const {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler,
-    searchPatients,getAvailableDoctorsHandler,registerAndCreateVisit,getActivePatientsHandler,getUnbilledProceduresForPatientHandler}= require("../controllers/receptionist")
+    searchPatients,updatePatientHandler,getAvailableDoctorsHandler,deletePatientHandler,registerAndCreateVisit,getActivePatientsHandler,getUnbilledProceduresForPatientHandler}= require("../controllers/receptionist")
 const{getAllSpecialtiesHandler,getAllProceduresHandler,getAllWardsHandler,getAllOperationTheatersHandler,getAllRoomCategoriesHandler,getAllReferralPartnersHandler, getAllDoctorsHandler,getAllLabourRoomsHandler} = require("../controllers/admin")
         const router = express.Router();
 
 router.post('/patients', registerPatientHandler);
 router.post('/register-and-visit', registerAndCreateVisit);
 router.get( "/patients/search", searchPatients);
+router.delete( "/patient/:id",authMiddleware, deletePatientHandler);
+router.put("/patient/:id",authMiddleware,  updatePatientHandler);
 router.get('/patients', getAllPatientsHandler);
 router.get('/patients/:id', getPatientByIdHandler);
 router.get('/specialties', getAllSpecialtiesHandler);

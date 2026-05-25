@@ -12,5 +12,12 @@ router.get('/anesthesia-records', procedureController.getAllAnesthesiaRecords);
 
 router.post('/labour-details', procedureController.createLabourRoomDetail);
 router.get('/labour-details/:procedureScheduleId', procedureController.getLabourRoomDetail);
+router.put(
+  "/anesthesia-records/:id",procedureController.updateAnesthesiaRecord
+);
+
+router.delete(
+  "/anesthesia-records/:id", procedureController.deleteAnesthesiaRecord
+);
 
 module.exports = router;
