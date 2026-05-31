@@ -258,3 +258,92 @@ exports.markPaymentPaid = async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
+exports.collectSample = async (req, res) => {
+  try {
+
+    const test = await LabTest.findByIdAndUpdate(
+      req.params.id,
+      {
+        sampleCollected: true,
+        sampleCollectedAt: new Date(),
+        sampleCollectedBy: req.user._id,
+        status: "Sample Collected"
+      },
+      { new: true }
+    );
+
+    if (!test) {
+      return res.status(404).json({
+        message: "Lab test not found"
+      });
+    }
+
+    res.json({
+      message: "Sample collected successfully",
+      test
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+exports.startProcessing = async (req, res) => {
+
+  try {
+
+    const test = await LabTest.findByIdAndUpdate(
+      req.params.id,
+      {
+        status: "Processing"
+      },
+      { new: true }
+    );
+
+    res.json({
+      message: "Processing started",
+      test
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+exports.getPendingTests = async (req, res) => {
+
+  try {
+
+    const tests = await LabTest.find({
+      status: {
+        $ne: "Completed"
+      }
+    })
+      .populate("patientId")
+      .populate({
+        path: "sampleCollectedBy",
+        populate: {
+          path: "userId",
+          select: "name"
+        }
+      });
+
+    res.json({ tests });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};

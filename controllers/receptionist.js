@@ -393,21 +393,32 @@ const getPatientByIdHandler = async (req, res) => {
 //   }
 // };
 
-
 const getAvailableDoctorsHandler = async (req, res) => {
- try {
-    const doctors = await Doctor.find({ isActive: true })
-      .populate('userId', 'name email') // get doctor's name
-      .populate('specialty', 'name');   // get specialty name
+  try {
+
+    const doctors = await Doctor.find({
+      isActive: true,
+      isAvailable: true   // ✅ ADD THIS
+    })
+      .populate('userId', 'name email')
+      .populate('specialty', 'name');
 
     if (!doctors.length) {
-      return res.status(200).json({ doctors: [], message: "No doctors found." });
+      return res.status(200).json({
+        doctors: [],
+        message: "No doctors available."
+      });
     }
 
     res.status(200).json({ doctors });
+
   } catch (error) {
+
     console.error("Error fetching doctors:", error);
-    res.status(500).json({ message: "Server error while fetching doctors." });
+
+    res.status(500).json({
+      message: "Server error while fetching doctors."
+    });
   }
 };
 // const getAvailableDoctorsHandler = async (req, res) => {
@@ -737,7 +748,7 @@ const getUnbilledProceduresForPatientHandler = async (req, res) => {
   }
 };
 
-module.exports = {registerPatientHandler,getAllPatientsHandler,getPatientByIdHandler,registerAndCreateVisit,createVisitHandler,updateVisitStatusHandler,getVisitsByPatientHandler
+module.exports = {getAllPatientsHandler,getPatientByIdHandler,registerAndCreateVisit, updatePatientHandler,getVisitsByPatientHandler
                 ,getAvailableDoctorsHandler,deletePatientHandler,getActivePatientsHandler,searchPatients,getUnbilledProceduresForPatientHandler}
 
 

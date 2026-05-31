@@ -130,6 +130,78 @@ exports.createSonography = async (req, res) => {
         res.status(500).json({ message: err.message });
     }
     };
+    exports.getSingleSonography = async (req, res) => {
+  try {
+
+    const data = await Sonography.findById(req.params.id)
+      .populate("patientId", "fullName");
+
+    if (!data) {
+      return res.status(404).json({
+        message: "Record not found"
+      });
+    }
+
+    res.json(data);
+
+  } catch (err) {
+
+    res.status(500).json({
+      message: err.message
+    });
+  }
+};
+
+exports.updateSonography = async (req, res) => {
+  try {
+
+    const updated = await Sonography.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
+    res.json(updated);
+
+  } catch (err) {
+
+    res.status(500).json({
+      message: err.message
+    });
+  }
+};
+exports.deleteSonography = async (req, res) => {
+  try {
+
+    const { id } = req.params;
+
+    // ✅ CHECK RECORD
+    const existingRecord = await Sonography.findById(id);
+
+    if (!existingRecord) {
+      return res.status(404).json({
+        message: "Sonography record not found"
+      });
+    }
+
+    // ✅ DELETE
+    await Sonography.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Sonography record deleted successfully"
+    });
+
+  } catch (err) {
+
+    console.error("DELETE SONOGRAPHY ERROR:", err);
+
+    res.status(500).json({
+      success: false,
+      message: err.message || "Server error"
+    });
+  }
+};
     // exports.getAllSonography = async (req, res) => {
     //   try {
 

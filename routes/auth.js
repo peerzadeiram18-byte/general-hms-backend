@@ -1,7 +1,26 @@
 const express = require("express");
-const loginHandler = require("../controllers/auth")
+
 const router = express.Router();
 
-router.post('/login', loginHandler);
+const {
+  loginHandler,
+  logoutHandler,
+  registerPatientHandler
+} = require("../controllers/auth");
+const {
+  restrictToLoggedInUserOnly
+} = require("../middlewares/auth");
+
+router.post("/login", loginHandler);
+
+router.post(
+  "/logout",
+  restrictToLoggedInUserOnly,
+  logoutHandler
+);
+router.post(
+  "/register-patient",
+  registerPatientHandler
+);
 
 module.exports = router;

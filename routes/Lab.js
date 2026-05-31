@@ -15,7 +15,23 @@ router.get(
   restrictToDesignation(['Pathologist']),
   getAllPatientsHandler
 );
+router.get(
+  "/pending-tests",
+  restrictToLoggedInUserOnly,
+  labController.getPendingTests
+);
 
+router.put(
+  "/collect-sample/:id",
+  restrictToLoggedInUserOnly,
+  labController.collectSample
+);
+
+router.put(
+  "/start-processing/:id",
+  restrictToLoggedInUserOnly,
+  labController.startProcessing
+);
 router.get(
   '/dashboard',
   restrictToLoggedInUserOnly,

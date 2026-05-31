@@ -2,6 +2,8 @@
  const Visit = require('../models/Visit');
  const Patient = require('../models/Patient');
  const Doctor = require('../models/Doctor')
+ const Specialty = require('../models/Specialty')
+ 
  const {  getIO } = require('../utils/sockets');
 const mongoose = require('mongoose');
 
@@ -179,6 +181,24 @@ const getAssignedVisitsForDoctorHandler = async (req, res) => {
         res.status(500).json({ message: 'Server error.' });
     }
 };
+const getDoctorsBySpecialty = async (req, res) => {
+  try {
+    const { specialtyId } = req.params;
 
+    const doctors = await Doctor.find({
+      specialty: specialtyId,
+      isActive: true,
+      isAvailable: true
+    })
+    .populate("userId", "name");
 
-module.exports = {createOPDConsultationHandler, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};
+    res.status(200).json({ doctors });
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+};
+
+module.exports = {createOPDConsultationHandler,getDoctorsBySpecialty, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};

@@ -1,5 +1,6 @@
 
 
+
 const OPDConsultation = require('../models/OPDConsultation');
 const Doctor = require('../models/Doctor');
 const Patient = require('../models/Patient');
@@ -876,9 +877,23 @@ exports.getBillingSummaryReport = async (req, res) => {
       match.visit_id_ref = { $ne: null };
     }
 
-    if (billType === "IPD") {
-      match.ipd_admission_id_ref = { $exists: true };
-    }
+
+
+    // OPD ONLY
+if (billType === "OPD") {
+  match.visit_id_ref = { $ne: null };
+  match.ipd_admission_id_ref = null;
+}
+
+// IPD ONLY
+if (billType === "IPD") {
+  match.ipd_admission_id_ref = { $ne: null };
+}
+
+
+    // if (billType === "IPD") {
+    //   match.ipd_admission_id_ref = { $exists: true };
+    // }
 
     // ================= SUMMARY =================
     const summary = await Bill.aggregate([
@@ -927,9 +942,28 @@ exports.getBillingSummaryReport = async (req, res) => {
     ]);
 
     // ================= BILL LIST =================
-    const billList = await Bill.find(match)
-      .populate("patient_id_ref", "fullName")
-      .sort({ createdAt: -1 });
+    // const billList = await Bill.find(match)
+
+    let billQuery = Bill.find(match);
+
+if (billType === "IPD") {
+  billQuery = billQuery.where("ipd_admission_id_ref").ne(null);
+}
+
+if (billType === "OPD") {
+  billQuery = billQuery
+    .where("visit_id_ref").ne(null)
+    .where("ipd_admission_id_ref").equals(null);
+}
+
+const billList = await billQuery
+  .populate("patient_id_ref", "fullName")
+  .sort({ createdAt: -1 });
+
+
+
+      // .populate("patient_id_ref", "fullName")
+      // .sort({ createdAt: -1 });
 
     return res.status(200).json({
       totalAmount: summary[0]?.grandTotal || 0,
@@ -1037,15 +1071,34 @@ exports.getPaymentReconciliationReport =
 
       // ================= IPD FILTER =================
 
-      if (billType === 'IPD') {
+      // if (billType === 'IPD') {
 
-        payments = payments.filter(
+      //   payments = payments.filter(
 
-          p =>
+      //     p =>
 
-            p.bill_id_ref?.ipd_admission_id_ref
-        );
-      }
+      //       p.bill_id_ref?.ipd_admission_id_ref
+      //   );
+      // }
+
+
+      // OPD only
+if (billType === "OPD") {
+  payments = payments.filter(
+    p =>
+      p.bill_id_ref?.visit_id_ref &&
+      !p.bill_id_ref?.ipd_admission_id_ref
+  );
+}
+
+// IPD only
+if (billType === "IPD") {
+  payments = payments.filter(
+    p =>
+      p.bill_id_ref?.ipd_admission_id_ref &&
+      !p.bill_id_ref?.visit_id_ref
+  );
+}
 
       // ================= BREAKDOWN =================
 
@@ -1118,10 +1171,3 @@ exports.getPaymentReconciliationReport =
       });
     }
   };
-
-
-
-
-
-
-
