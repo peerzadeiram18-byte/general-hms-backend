@@ -41,7 +41,7 @@ const procedure = require('./routes/procedure');
 const inventoryManager = require('./routes/inventoryManager');
 
 const bulkUpload = require('./routes/bulkUpload');
-
+const radiologyRoutes = require("./routes/radiology");
 
 const labRoutes = require('./routes/Lab');
 
@@ -81,3 +81,5 @@ app.use('/api/ipd', restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'S
 app.use('/api/procedures',restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Head Nurse','Metron','O.T. Attendant']),procedure);
 app.use('/api/inventory',restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'STAFF']),restrictToDesignation(['Inventory Manager']),inventoryManager);
 app.use('/api/reports',restrictToLoggedInUserOnly, restrictTo(['ADMIN']),reports);
+
+app.use("/api", restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Head Nurse','Metron','O.T. Attendant']), radiologyRoutes);

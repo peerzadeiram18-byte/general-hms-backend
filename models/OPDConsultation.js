@@ -10,6 +10,11 @@ const OPDConsultationSchema = new mongoose.Schema({
     doctorNotes: { type: String },
     admissionAdvice: { type: Boolean, default: false },
     labInvestigationsSuggested: [{ type: String }],
+    radiologyInvestigationsSuggested: [
+{
+   testType:String
+}
+],
     medicinesPrescribedText: { type: String },
     transcribedFromPaperNotes: { type: Boolean, default: false },
     transcribedByUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }

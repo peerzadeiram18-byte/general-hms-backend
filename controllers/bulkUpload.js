@@ -857,7 +857,8 @@ const designation = (user.designation || "").trim().toLowerCase();
       'X-Ray Technicians',
       'Sonography Assist',
       'O.T. Attendant',
-      'Pharmacists'
+      'Pharmacists',
+        "Radiology"
     ];
 
     for (let i = 0; i < data.length; i++) {

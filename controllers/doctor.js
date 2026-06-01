@@ -3,6 +3,7 @@
  const Patient = require('../models/Patient');
  const Doctor = require('../models/Doctor')
  const Specialty = require('../models/Specialty')
+ const RadiologyOrder =require("../models/RadiologyOrder");
  
  const {  getIO } = require('../utils/sockets');
 const mongoose = require('mongoose');
@@ -19,6 +20,7 @@ const createOPDConsultationHandler = async (req, res) => {
              doctorNotes,
              admissionAdvice,
              labInvestigationsSuggested,
+              radiologyInvestigationsSuggested,
              medicinesPrescribedText,
              transcribedFromPaperNotes,
              transcribedByUserId
@@ -49,21 +51,48 @@ const createOPDConsultationHandler = async (req, res) => {
              diagnosis,
              doctorNotes,
              admissionAdvice: admissionAdvice || false,
+
              labInvestigationsSuggested: labInvestigationsSuggested || [],
+              radiologyInvestigationsSuggested:radiologyInvestigationsSuggested || [],
              medicinesPrescribedText,
              transcribedFromPaperNotes: transcribedFromPaperNotes || false,
              transcribedByUserId: transcribedFromPaperNotes ? transcribedByUserId : undefined
          });
-
+if (
+  labInvestigationsSuggested?.length > 0 ||
+  radiologyInvestigationsSuggested?.length > 0
+) {
+  visit.status = "Investigation Pending";
+}
+else {
+  visit.status = "Completed";
+}
          await consultation.save();
-         visit.status = 'Completed';
+
+if(
+ radiologyInvestigationsSuggested &&
+ radiologyInvestigationsSuggested.length
+)
+{
+   for(const test of radiologyInvestigationsSuggested)
+   {
+      await RadiologyOrder.create({
+          visitId,
+          patientId,
+          doctorId,
+          testType:test.testType,
+          clinicalNotes:doctorNotes
+      });
+   }
+}
+
          if (consultation.admissionAdvice === true) {
 
-   visit.billingType = "IPD";
+         visit.billingType = "IPD";
 
-   visit.isIPDConverted = true;
+          visit.isIPDConverted = true;
 
-} else {
+        } else {
 
    visit.billingType = "OPD";
 
@@ -200,5 +229,99 @@ const getDoctorsBySpecialty = async (req, res) => {
     });
   }
 };
+const getCompletedRadiologyReports = async (req, res) => {
+  try {
 
-module.exports = {createOPDConsultationHandler,getDoctorsBySpecialty, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};
+    const { doctorId } = req.params;
+
+    const reports = await RadiologyOrder.find({
+      doctorId,
+      status: "Completed"
+    })
+      .populate("patientId")
+      .populate("visitId");
+
+    return res.status(200).json(reports);
+
+  } catch (err) {
+
+    console.error(err);
+
+    return res.status(500).json({
+      message: err.message
+    });
+
+  }
+};
+
+
+const admitAfterReview =
+async(req,res)=>{
+
+try{
+
+const {orderId} = req.params;
+
+const order =
+await RadiologyOrder.findById(orderId);
+
+const visit =
+await Visit.findById(order.visitId);
+
+visit.billingType = "IPD";
+
+visit.isIPDConverted = true;
+
+await visit.save();
+
+getIO()
+.to("receptionist_room")
+.emit(
+"newIPDAdmissionAdvice",
+{
+ patientId:order.patientId,
+ visitId:order.visitId,
+ doctorId:order.doctorId
+}
+);
+
+res.json({
+message:"Patient admitted"
+});
+
+}
+catch(err){
+
+res.status(500).json({
+message:err.message
+});
+
+}
+
+};
+// const getCompletedRadiologyOrdersForDoctor =
+// async (req, res) => {
+
+//   try {
+
+//     const orders =
+//       await RadiologyOrder.find({
+//         doctorId: req.params.doctorId,
+//         status: "Completed"
+//       })
+//       .populate("patientId")
+//       .populate("visitId");
+
+//     res.json(orders);
+
+//   } catch (err) {
+
+//     res.status(500).json({
+//       message: err.message
+//     });
+
+//   }
+
+// };
+
+module.exports = {createOPDConsultationHandler,admitAfterReview,getCompletedRadiologyReports,getDoctorsBySpecialty, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};

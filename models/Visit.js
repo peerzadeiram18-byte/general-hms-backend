@@ -56,8 +56,15 @@ const visitSchema = new mongoose.Schema({
    referredBy:String,
 
    payment:Object,
-
-   status:String,
+status:{
+ type:String,
+ enum:[
+   "Registered",
+   "Waiting",
+   "Investigation Pending",
+   "Completed"
+ ]
+},
 
    // ✅ NEW
    billingType: {

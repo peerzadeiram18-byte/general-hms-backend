@@ -18,7 +18,8 @@ contactNumber: {
       'X-Ray Technicians',
       'Sonography Assist',
       'O.T. Attendant',
-      'Pharmacists'
+      'Pharmacists',
+      "Radiology"
     ],
     required: true
   },
