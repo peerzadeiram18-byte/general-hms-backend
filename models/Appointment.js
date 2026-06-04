@@ -49,13 +49,14 @@ new mongoose.Schema({
   status: {
     type: String,
 
-    enum: [
-      "Pending",
-      "Confirmed",
-      "Completed",
-      "Rejected",
-      "Cancelled"
-    ],
+enum: [
+  "Pending",
+  "Confirmed",
+  "Arrived",
+  "Completed",
+  "Rejected",
+  "Cancelled"
+],
 
     default: "Pending"
   },

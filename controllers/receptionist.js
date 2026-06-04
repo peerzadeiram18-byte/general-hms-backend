@@ -84,6 +84,69 @@ if (existingPatientId) {
 
   await patient.save();
 }
+// Existing/New Patient code ke baad
+
+if (
+  isAppointment &&
+  appointmentDate &&
+  slotTime
+) {
+
+  const start =
+    new Date(appointmentDate);
+
+  start.setHours(0,0,0,0);
+
+  const end =
+    new Date(appointmentDate);
+
+  end.setHours(23,59,59,999);
+
+  const totalAppointments =
+    await Appointment.countDocuments({
+
+      doctorId:
+        assignedDoctorId,
+
+      appointmentDate: {
+        $gte: start,
+        $lte: end
+      }
+    });
+
+  const appointment =
+    await Appointment.create({
+
+      patientId:
+        patient._id,
+
+      doctorId:
+        assignedDoctorId,
+
+      appointmentDate,
+
+      slotTime,
+
+      tokenNumber:
+        totalAppointments + 1,
+
+      bookingType:
+        "Reception",
+
+      status:
+        "Confirmed"
+    });
+
+  return res.status(201).json({
+
+    message:
+      "Appointment Created",
+
+    patient,
+
+    appointment
+  });
+}
     // 🔥 IMPORTANT CHANGE
     // OPD -> directly Waiting
     // IPD -> Registered
@@ -119,57 +182,57 @@ if (existingPatientId) {
     });
 
     await visit.save();
-    if (
-isAppointment &&
-appointmentDate &&
-slotTime
-) {
+//     if (
+// isAppointment &&
+// appointmentDate &&
+// slotTime
+// ) {
 
-const start =
-new Date(appointmentDate);
+// const start =
+// new Date(appointmentDate);
 
-start.setHours(
-0,0,0,0
-);
+// start.setHours(
+// 0,0,0,0
+// );
 
-const end =
-new Date(appointmentDate);
+// const end =
+// new Date(appointmentDate);
 
-end.setHours(
-23,59,59,999
-);
+// end.setHours(
+// 23,59,59,999
+// );
 
-const totalAppointments =
-await Appointment.countDocuments({
+// const totalAppointments =
+// await Appointment.countDocuments({
 
-doctorId:
-assignedDoctorId,
+// doctorId:
+// assignedDoctorId,
 
-appointmentDate:{
-$gte:start,
-$lte:end
-}
+// appointmentDate:{
+// $gte:start,
+// $lte:end
+// }
 
-});
+// });
 
-await Appointment.create({
+// await Appointment.create({
 
-patientId:
-patient._id,
+// patientId:
+// patient._id,
 
-doctorId:
-assignedDoctorId,
+// doctorId:
+// assignedDoctorId,
 
-appointmentDate,
+// appointmentDate,
 
-slotTime,
+// slotTime,
 
-tokenNumber:
-totalAppointments + 1
+// tokenNumber:
+// totalAppointments + 1
 
-});
+// });
 
-}
+// }
 
     // 🔥 SOCKET EMIT DIRECTLY HERE
     if (visitStatus === "Waiting") {

@@ -188,7 +188,13 @@ if (alreadyBooked) {
         slotTime,
 
         tokenNumber:
-          totalAppointments + 1
+          totalAppointments + 1,
+            bookingType:
+    "Online",
+
+  status:
+    "Pending"
+
 
       });
 
@@ -290,57 +296,57 @@ async (req, res) => {
     appointment.status = status;
 
     // ✅ CONFIRM APPOINTMENT
-    // if (
-    //   status === "Confirmed" &&
-    //   !appointment.visitCreated
-    // ) {
+   if (
+  status === "Arrived" &&
+  !appointment.visitCreated
+) {
 
-    //   const visit =
-    //     new Visit({
+      const visit =
+        new Visit({
 
-    //       patientId:
-    //         appointment.patientId.patientId,
+          patientId:
+            appointment.patientId.patientId,
 
-    //       patientDbId:
-    //         appointment.patientId._id,
+          patientDbId:
+            appointment.patientId._id,
 
-    //       visitType: "OPD",
+          visitType: "OPD",
 
-    //       assignedDoctorId:
-    //         appointment.doctorId._id,
+          assignedDoctorId:
+            appointment.doctorId._id,
 
-    //       status: "Waiting",
+          status: "Waiting",
 
-    //       billingType: "OPD"
+          billingType: "OPD"
 
-    //     });
+        });
 
-    //   await visit.save();
+      await visit.save();
 
-    //   // SOCKET
-    //   getIO()
-    //   .to(
-    //     `doctor_${appointment.doctorId._id}`
-    //   )
-    //   .emit(
-    //     "newAssignedPatient",
-    //     {
+      // SOCKET
+      getIO()
+      .to(
+        `doctor_${appointment.doctorId._id}`
+      )
+      .emit(
+        "newAssignedPatient",
+        {
 
-    //       doctorId:
-    //         appointment.doctorId._id,
+          doctorId:
+            appointment.doctorId._id,
 
-    //       visitId: visit._id,
+          visitId: visit._id,
 
-    //       patientName:
-    //         appointment.patientId.fullName
+          patientName:
+            appointment.patientId.fullName
 
-    //     }
-    //   );
+        }
+      );
 
-    //   appointment.visitCreated = true;
-    // }
+      appointment.visitCreated = true;
+    }
 
-    // await appointment.save();
+    await appointment.save();
 
     res.json({
 
