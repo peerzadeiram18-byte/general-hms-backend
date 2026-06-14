@@ -1,3 +1,6 @@
+const Appointment =
+require("../models/Appointment");
+
 const Visit = require('../models/Visit');
 const ReferralPartner = require('../models/ReferralPartner');
 const Doctor = require('../models/Doctor');
@@ -21,33 +24,83 @@ const generatePatientId = () => {
 };
 const registerAndCreateVisit = async (req, res) => {
   try {
-  const {
+//   const {
 
-existingPatientId,
+// existingPatientId,
 
-fullName,
-age,
-gender,
-address,
-dob,
-contactNumber,
+// fullName,
+// age,
+// gender,
+// address,
+// dob,
+// contactNumber,
 
-appointmentDate,
-slotTime,
-isAppointment,
+// appointmentDate,
+// slotTime,
+// isAppointment,
 
 
 
+// } = req.body;
+
+const {
+  existingPatientId,
+
+  fullName,
+  age,
+  gender,
+  address,
+  dob,
+  contactNumber,
+
+  email,
+  aadhaarNumber,
+  relatives,
+
+  visitType,
+  assignedDoctorId,
+  referredBy,
+  payment,
+
+  appointmentDate,
+  slotTime,
+  isAppointment
 } = req.body;
 
     // ✅ VALIDATION
-    if (!fullName || !age || !gender || !address) {
-      return res.status(400).json({ message: "Patient details missing" });
-    }
+    // if (!fullName || !age || !gender || !address) {
+    //   return res.status(400).json({ message: "Patient details missing" });
+    // }
 
-    if (!visitType || !assignedDoctorId) {
-      return res.status(400).json({ message: "Visit details missing" });
-    }
+
+    if (
+  !existingPatientId &&
+  (!fullName || !age || !gender || !address)
+) {
+  return res.status(400).json({
+    message: "Patient details missing"
+  });
+}
+
+
+if (!assignedDoctorId) {
+  return res.status(400).json({
+    message: "Doctor required"
+  });
+}
+
+if (
+  !isAppointment &&
+  !visitType
+) {
+  return res.status(400).json({
+    message: "Visit type required"
+  });
+}
+
+    // if (!visitType || !assignedDoctorId) {
+    //   return res.status(400).json({ message: "Visit details missing" });
+    // }
 
     // ✅ CREATE PATIENT
     const patientId = generatePatientId();
@@ -114,6 +167,18 @@ if (
       }
     });
 
+
+
+    const doctor = await Doctor.findById(
+  assignedDoctorId
+);
+
+if (!doctor) {
+  return res.status(404).json({
+    message: "Doctor not found"
+  });
+}
+
   const appointment =
     await Appointment.create({
 
@@ -122,6 +187,9 @@ if (
 
       doctorId:
         assignedDoctorId,
+
+   specialtyId: doctor.specialty,
+
 
       appointmentDate,
 
@@ -514,31 +582,61 @@ const getPatientByIdHandler = async (req, res) => {
 //   }
 // };
 
+// const getAvailableDoctorsHandler = async (req, res) => {
+//   try {
+
+//     const doctors = await Doctor.find({
+//       isActive: true,
+//       isAvailable: true   // ✅ ADD THIS
+//     })
+//       .populate('userId', 'name email')
+//       .populate('specialty', 'name');
+
+//     if (!doctors.length) {
+//       return res.status(200).json({
+//         doctors: [],
+//         message: "No doctors available."
+//       });
+//     }
+
+//     res.status(200).json({ doctors });
+
+//   } catch (error) {
+
+//     console.error("Error fetching doctors:", error);
+
+//     res.status(500).json({
+//       message: "Server error while fetching doctors."
+//     });
+//   }
+// };
+
+
 const getAvailableDoctorsHandler = async (req, res) => {
   try {
+    const { specialtyId } = req.body;
 
-    const doctors = await Doctor.find({
-      isActive: true,
-      isAvailable: true   // ✅ ADD THIS
-    })
-      .populate('userId', 'name email')
-      .populate('specialty', 'name');
+    const query = {
+      isActive: true
+    };
 
-    if (!doctors.length) {
-      return res.status(200).json({
-        doctors: [],
-        message: "No doctors available."
-      });
+    if (specialtyId) {
+      query.specialty = specialtyId;
     }
 
-    res.status(200).json({ doctors });
+    const doctors = await Doctor.find(query)
+      .populate("userId", "name email")
+      .populate("specialty", "name");
+
+    return res.status(200).json({
+      doctors
+    });
 
   } catch (error) {
+    console.error(error);
 
-    console.error("Error fetching doctors:", error);
-
-    res.status(500).json({
-      message: "Server error while fetching doctors."
+    return res.status(500).json({
+      message: "Server error"
     });
   }
 };

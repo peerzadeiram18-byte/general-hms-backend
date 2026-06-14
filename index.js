@@ -82,4 +82,4 @@ app.use('/api/procedures',restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCT
 app.use('/api/inventory',restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'STAFF']),restrictToDesignation(['Inventory Manager']),inventoryManager);
 app.use('/api/reports',restrictToLoggedInUserOnly, restrictTo(['ADMIN']),reports);
 
-app.use("/api", restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Head Nurse','Metron','O.T. Attendant']), radiologyRoutes);
+app.use("/api", restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Radiology','Head Nurse','Metron','O.T. Attendant']), radiologyRoutes);
