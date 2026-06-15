@@ -1,5 +1,4 @@
-const Appointment =
-require("../models/Appointment");
+const Appointment = require("../models/Appointment");
 
 const Visit = require('../models/Visit');
 const ReferralPartner = require('../models/ReferralPartner');
@@ -24,24 +23,9 @@ const generatePatientId = () => {
 };
 const registerAndCreateVisit = async (req, res) => {
   try {
-//   const {
-
-// existingPatientId,
-
-// fullName,
-// age,
-// gender,
-// address,
-// dob,
-// contactNumber,
-
-// appointmentDate,
-// slotTime,
-// isAppointment,
 
 
 
-// } = req.body;
 
 const {
   existingPatientId,
@@ -250,57 +234,7 @@ if (!doctor) {
     });
 
     await visit.save();
-//     if (
-// isAppointment &&
-// appointmentDate &&
-// slotTime
-// ) {
 
-// const start =
-// new Date(appointmentDate);
-
-// start.setHours(
-// 0,0,0,0
-// );
-
-// const end =
-// new Date(appointmentDate);
-
-// end.setHours(
-// 23,59,59,999
-// );
-
-// const totalAppointments =
-// await Appointment.countDocuments({
-
-// doctorId:
-// assignedDoctorId,
-
-// appointmentDate:{
-// $gte:start,
-// $lte:end
-// }
-
-// });
-
-// await Appointment.create({
-
-// patientId:
-// patient._id,
-
-// doctorId:
-// assignedDoctorId,
-
-// appointmentDate,
-
-// slotTime,
-
-// tokenNumber:
-// totalAppointments + 1
-
-// });
-
-// }
 
     // 🔥 SOCKET EMIT DIRECTLY HERE
     if (visitStatus === "Waiting") {

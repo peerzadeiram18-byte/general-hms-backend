@@ -5,7 +5,7 @@ const {registerHandler,getAllUsersHandler,createDepartmentHandler
     ,createProcedureHandler,getAllProceduresHandler,createManualChargeItemHandler,getAllManualChargeItemsHandler
     ,getAllStaffHandler,getStaffByIdHandler,getAllDoctorsHandler,getDoctorByIdHandler
     ,createReferralPartnerHandler,getAllReferralPartnersHandler,createOperationTheaterHandler
-    ,getAllOperationTheatersHandler,deleteUserHandler}  = require("../controllers/admin")
+    ,getAllOperationTheatersHandler,deleteUserHandler,searchPatientsHandler,getPatientMRDHandler}  = require("../controllers/admin")
 const {createInventoryItem} = require('../controllers/inventoryManager');
 const router = express.Router();
 
@@ -38,6 +38,8 @@ router.post('/operation-theaters', createOperationTheaterHandler);
 router.get('/operation-theaters', getAllOperationTheatersHandler);
 
 
+router.get("/patients/search",searchPatientsHandler);
 
+router.get("/patients/mrd/:patientId",getPatientMRDHandler);
 
 module.exports = router;

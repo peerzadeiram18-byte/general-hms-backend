@@ -15,6 +15,7 @@ const createOPDConsultationHandler = async (req, res) => {
              visitId,
              patientId,
              doctorId,
+             
              chiefComplaint,
              diagnosis,
              doctorNotes,

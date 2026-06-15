@@ -1,297 +1,4 @@
-// const mongoose = require('mongoose');
-// const User = require('../models/User'); 
-// const Department = require('../models/Department');
-// const Specialty = require('../models/Specialty')
-// const RoomCategory = require('../models/Room');
-// const Ward = require('../models/Ward');
-// const LabourRoom = require('../models/LabourRoom');
-// const Procedure = require('../models/Procedure');
-// const ManualChargeItem = require('../models/ManualChargeItem');
-// const Doctor = require('../models/Doctor');
-// const Staff = require('../models/Staff');
-// const ReferralPartner = require('../models/ReferralPartner');
-// const OperationTheater = require('../models/OperationTheater');
-// const IPDAdmission = require('../models/IPDAdmission');
-// const bcrypt = require('bcrypt');
 
-// const registerHandler = async (req, res) => {
-//   try {
-//     const {
-//       name,
-//       email,
-//       password,
-//       role,
-//       doctorType,
-//       specialty,
-//       medicalLicenseNumber,
-//       contactNumber,
-//       designation,
-//       department,
-//       schedule,
-//     } = req.body;
-
-//     const requesterRole = req.user?.role;
-
-//     if (!name || !email || !password || !role) {
-//       throw new Error('Name, email, password, and role are required.');
-//     }
-
-//     // Only admin can create users
-//     if (requesterRole !== 'ADMIN') {
-//       throw new Error('Only Admin is allowed to register users.');
-//     }
-
-//     // Check if user already exists
-//     const existingUser = await User.findOne({ email });
-//     if (existingUser) {
-//       throw new Error('User with this email already exists.');
-//     }
-
-//     // Hash password
-//     const salt = await bcrypt.genSalt(10);
-//     const hashedPassword = await bcrypt.hash(password, salt);
-
-//     // Create user record
-//     const newUser = await User.create({
-//       name,
-//       email,
-//       password: hashedPassword,
-//       role,
-//     });
-
-//     // Handle ADMIN
-//     if (role.toUpperCase() === 'ADMIN') {
-//       return res.status(201).json({
-//         message: 'Admin registered successfully.',
-//         userId: newUser._id,
-//       });
-//     }
-
-//     // Handle DOCTOR
-//     if (role.toUpperCase() === 'DOCTOR') {
-//       if (!doctorType || !specialty || !medicalLicenseNumber) {
-//         throw new Error('doctorType, specialty, and medicalLicenseNumber are required for Doctor.');
-//       }
-
-//       const specialtyData = await Specialty.findOne({
-//         name: new RegExp(`^${specialty.trim()}$`, 'i'),
-//       });
-//       if (!specialtyData) throw new Error(`Specialty '${specialty}' not found.`);
-
-//       const departmentData = await Department.findById(department);
-//       if (!departmentData) throw new Error('Department not found.');
-
-//       const allDays = [
-//         'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
-//       ];
-
-//       const fullWeekSchedule = allDays.map(day => ({
-//         dayOfWeek: day,
-//         startTime: '00:00',
-//         endTime: '23:59',
-//         isAvailable: true,
-//       }));
-
-//       const doctor = await Doctor.create({
-//         userId: newUser._id,
-//         doctorType,
-//         specialty: specialtyData._id,
-//         department: departmentData._id,
-//         medicalLicenseNumber,
-//         schedule: schedule && schedule.length ? schedule : fullWeekSchedule,
-//          isActive: true,
-//       });
-
-//       return res.status(201).json({
-//         message: 'Doctor registered successfully with schedule.',
-//         userId: newUser._id,
-//         doctorId: doctor._id,
-//       });
-//     }
-
-//     // ✅ Handle STAFF (fixed version)
-//       if (role.toUpperCase() === 'STAFF') {
-//       if (!contactNumber || !designation) {
-//         throw new Error('contactNumber and designation are required for Staff.');
-//       }
-
-//       let departmentId = null;
-//      if (department) {
-//   const departmentData = await Department.findById(department);
-//   if (!departmentData) throw new Error('Department not found.');
-//   departmentId = departmentData._id;
-// }
-
-
-//       const staff = await Staff.create({
-//         userId: newUser._id,
-//         contactNumber,
-//         designation,
-//         department: departmentId
-//       });
-
-//       return res.status(201).json({
-//         message: 'Staff registered successfully.',
-//         userId: newUser._id,
-//         staffId: staff._id
-//       });
-//     }
-
-
-//     // Handle unknown roles
-//     throw new Error('Invalid role.');
-
-//   } catch (error) {
-//     console.error('Registration error:', error.message);
-//     return res.status(400).json({ message: error.message });
-//   }
-// };
-
-// const registerHandler = async (req, res) => {
-//   try {
-//     const {
-//       name,
-//       email,
-//       password,
-//       role,
-//       doctorType,
-//       specialty,
-//       medicalLicenseNumber,
-//       schedule,
-//       contactNumber,
-//       designation,
-//       department,
-//     } = req.body;
-
-//     const requesterRole = req.user.role;
-
-//     // Basic validations
-//     if (!name || !email || !password || !role) {
-//       throw new Error('Name, email, password, and role are required.');
-//     }
-
-//     if (requesterRole !== 'ADMIN') {
-//       throw new Error('Only Admin is allowed to register users.');
-//     }
-
-//     const existingUser = await User.findOne({ email });
-//     if (existingUser) {
-//       throw new Error('User with this email already exists.');
-//     }
-
-//     // Hash password
-//     const salt = await bcrypt.genSalt(10);
-//     const hashedPassword = await bcrypt.hash(password, salt);
-
-//     // Create user
-//     const newUser = await User.create({
-//       name,
-//       email,
-//       password: hashedPassword,
-//       role,
-//     });
-
-//     // ----- DOCTOR -----
-//     if (role.toUpperCase() === 'DOCTOR') {
-//       if (!doctorType || !specialty || !medicalLicenseNumber) {
-//         throw new Error('doctorType, specialty, and medicalLicenseNumber are required for Doctor.');
-//       }
-
-//       const specialtyData = await Specialty.findOne({
-//         name: new RegExp(`^${specialty.trim()}$`, 'i'),
-//       });
-//       if (!specialtyData) {
-//         throw new Error(`Specialty '${specialty}' not found.`);
-//       }
-
-//       if (!department) {
-//         throw new Error('Department is required for Doctor.');
-//       }
-
-//       const departmentData = await Department.findById(department);
-//       if (!departmentData) {
-//         throw new Error('Department not found.');
-//       }
-
-//       // Default full week schedule if none provided
-//       const allDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-//       const fullWeekSchedule = allDays.map(day => ({
-//         dayOfWeek: day,
-//         startTime: '00:00',
-//         endTime: '23:59',
-//         isAvailable: true
-//       }));
-
-//       const existingDoctor = await Doctor.findOne({ userId: newUser._id });
-//       if (existingDoctor) {
-//         throw new Error('Doctor already exists for this user.');
-//       }
-
-//       const doctor = await Doctor.create({
-//         userId: newUser._id,
-//         doctorType,
-//         specialty: specialtyData._id,
-//         department: departmentData._id,
-//         medicalLicenseNumber,
-//         schedule: fullWeekSchedule,
-//       });
-
-//       return res.status(201).json({
-//         message: 'Doctor registered successfully with schedule.',
-//         userId: newUser._id,
-//         doctorId: doctor._id,
-//       });
-//     }
-
-//     // ----- STAFF -----
-//     if (role.toUpperCase() === 'STAFF') {
-//       if (!contactNumber || !designation) {
-//         throw new Error('contactNumber and designation are required for Staff.');
-//       }
-
-//       let departmentId = null;
-//       if (department) {
-//         const departmentData = await Department.findOne({ name: department.trim() });
-//         if (!departmentData) {
-//           throw new Error(`Department '${department}' not found.`);
-//         }
-//         departmentId = departmentData._id;
-//       }
-
-//       const existingStaff = await Staff.findOne({ userId: newUser._id });
-//       if (existingStaff) {
-//         throw new Error('Staff already exists for this user.');
-//       }
-
-//       const staff = await Staff.create({
-//         userId: newUser._id,
-//         contactNumber,
-//         designation,
-//         department: departmentId,
-//       });
-
-//       return res.status(201).json({
-//         message: 'Staff registered successfully.',
-//         userId: newUser._id,
-//         staffId: staff._id,
-//       });
-//     }
-
-//     // ----- ADMIN -----
-//     if (role.toUpperCase() === 'ADMIN') {
-//       return res.status(201).json({
-//         message: 'Admin registered successfully.',
-//         userId: newUser._id,
-//       });
-//     }
-
-//     // Invalid role
-//     throw new Error('Invalid role specified.');
-//   } catch (error) {
-//     console.error('Registration error:', error.message);
-//     return res.status(400).json({ message: error.message });
-//   }
-// };
 
 
 const mongoose = require('mongoose');
@@ -310,142 +17,13 @@ const OperationTheater = require('../models/OperationTheater');
 const IPDAdmission = require('../models/IPDAdmission');
 const bcrypt = require('bcrypt');
 
-// const registerHandler = async (req, res) => {
-//   try {
-//     const {
-//       name,
-//       email,
-//       password,
-//       role,
-//       doctorType,
-//       specialty,
-//       medicalLicenseNumber,
-//       schedule,
-//       contactNumber,
-//       designation,
-//       department,
-//     } = req.body;
 
-//     const requesterRole = req.user?.role;
-
-//     if (!name || !email || !password || !role) {
-//       throw new Error('Name, email, password, and role are required.');
-//     }
-
-//     // Only admin can create users
-//     if (requesterRole !== 'ADMIN') {
-//       throw new Error('Only Admin is allowed to register users.');
-//     }
-
-//     const existingUser = await User.findOne({ email });
-//     if (existingUser) {
-//       throw new Error('User with this email already exists.');
-//     }
-
-//     const salt = await bcrypt.genSalt(10);
-//     const hashedPassword = await bcrypt.hash(password, salt);
-
-//     const newUser = await User.create({
-//       name,
-//       email,
-//       password: hashedPassword,
-//       role,
-//     });
-
-//     // If role is ADMIN, we don’t need to check anything else
-//     if (role.toUpperCase() === 'ADMIN') {
-//       return res.status(201).json({
-//         message: 'Admin registered successfully.',
-//         userId: newUser._id,
-//       });
-//     }
-
-//     // Handle DOCTOR
-//    // Handle DOCTOR
-// if (role.toUpperCase() === 'DOCTOR') {
-//   if (!doctorType || !specialty || !medicalLicenseNumber) {
-//     throw new Error('doctorType, specialty, and medicalLicenseNumber are required for Doctor.');
-//   }
-
-//   const specialtyData = await Specialty.findOne({
-//     name: new RegExp(`^${specialty.trim()}$`, 'i'),
-//   });
-//   if (!specialtyData) throw new Error(`Specialty '${specialty}' not found.`);
-
-//   let departmentId = null;
-//   if (department) {
-//     const departmentData = await Department.findOne({ name: department.trim() });
-//     if (!departmentData) {
-//       // instead of throwing, just leave department null
-//       departmentId = null;
-//     } else {
-//       departmentId = departmentData._id;
-//     }
-//   }
-
-//   const allDays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-//   const fullWeekSchedule = allDays.map(day => ({
-//     dayOfWeek: day,
-//     startTime: '00:00',
-//     endTime: '23:59',
-//     isAvailable: true
-//   }));
-
-//   const doctor = await Doctor.create({
-//     userId: newUser._id,
-//     doctorType,
-//     specialty: specialtyData._id,
-//     department: departmentId,   // optional now
-//     medicalLicenseNumber,
-//     schedule: schedule && schedule.length ? schedule : fullWeekSchedule
-//   });
-
-//   return res.status(201).json({
-//     message: 'Doctor registered successfully with schedule.',
-//     userId: newUser._id,
-//     doctorId: doctor._id
-//   });
-// }
-
-
-//     // Handle STAFF
-//     if (role.toUpperCase() === 'STAFF') {
-//       if (!designation) {
-//         throw new Error('designation are required for Staff.');
-//       }
-
-//       let departmentId = null;
-//       if (department) {
-//         const departmentData = await Department.findOne({ name: department.trim() });
-//         if (!departmentData) throw new Error(`Department '${department}' not found.`);
-//         departmentId = departmentData._id;
-//       }
-
-//       const staff = await Staff.create({
-//         userId: newUser._id,
-//         contactNumber,
-//         designation,
-//         department: departmentId
-
-//     });
-
-//       return res.status(201).json({
-//         message: 'Staff registered successfully.',
-//         userId: newUser._id,
-//         staffId: staff._id
-//       });
-//     }
-
-//     // If role is unknown
-//     throw new Error('Invalid role.');
-    
-//   } catch (error) {
-//     console.error('Registration error:', error.message);
-//     return res.status(400).json({ message: error.message });
-//   }
-// }
-
-
+const Patient = require("../models/Patient");
+const OPDConsultation = require("../models/OPDConsultation");
+const LabTest = require("../models/LabTest");
+const Sonography = require("../models/Sonography");
+const ProcedureSchedule = require("../models/ProcedureSchedule");
+const Bill = require("../models/Bill");
 const registerHandler = async (req, res) => {
   try {
     const {
@@ -1021,12 +599,156 @@ const deleteUserHandler = async (req, res) => {
   }
 };
 
+const searchPatientsHandler = async (req, res) => {
+  try {
+    const { search } = req.query;
 
+    const query = {};
+
+    if (search) {
+      query.$or = [
+        {
+          patientId: {
+            $regex: search,
+            $options: "i"
+          }
+        },
+        {
+          fullName: {
+            $regex: search,
+            $options: "i"
+          }
+        },
+        {
+          contactNumber: {
+            $regex: search,
+            $options: "i"
+          }
+        }
+      ];
+    }
+
+    const patients = await Patient.find(query)
+      .select(
+        "patientId fullName age gender contactNumber"
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      patients
+    });
+
+  } catch (error) {
+    console.error("Search Patient Error:", error);
+
+    res.status(500).json({
+      message: "Error searching patients"
+    });
+  }
+};
+
+
+
+const getPatientMRDHandler = async (req, res) => {
+  try {
+
+    const { patientId } = req.params;
+
+    const patient = await Patient.findById(patientId);
+
+    if (!patient) {
+      return res.status(404).json({
+        message: "Patient not found"
+      });
+    }
+
+    const opdHistory = await OPDConsultation.find({
+      patientId
+    })
+      .populate({
+        path: "doctorId",
+        populate: {
+          path: "userId",
+          select: "name"
+        }
+      })
+      .sort({
+        consultationDateTime: -1
+      });
+
+    const ipdHistory = await IPDAdmission.find({
+      patientId
+    })
+      .populate({
+        path: "admittingDoctorId",
+        populate: {
+          path: "userId",
+          select: "name"
+        }
+      })
+      .sort({
+        admissionDate: -1
+      });
+
+    const labHistory = await LabTest.find({
+      patientId
+    }).sort({
+      createdAt: -1
+    });
+
+    const sonographyHistory = await Sonography.find({
+      patientId
+    }).sort({
+      createdAt: -1
+    });
+
+    const procedureHistory =
+      await ProcedureSchedule.find({
+        patientId
+      })
+        .populate(
+          "procedureId",
+          "name cost"
+        )
+        .sort({
+          scheduledDateTime: -1
+        });
+
+    const billingHistory = await Bill.find({
+      patient_id_ref: patientId
+    }).sort({
+      createdAt: -1
+    });
+
+    res.status(200).json({
+      patient,
+      opdHistory,
+      ipdHistory,
+      labHistory,
+      sonographyHistory,
+      procedureHistory,
+      billingHistory
+    });
+
+  } catch (error) {
+
+    console.error(
+      "Patient MRD Error:",
+      error
+    );
+
+    res.status(500).json({
+      message:
+        "Error fetching patient MRD"
+    });
+  }
+};
 module.exports = {registerHandler,getAllUsersHandler,createDepartmentHandler,getAllDepartmentsHandler
     ,createSpecialtyHandler,getAllSpecialtiesHandler,createRoomCategoryHandler,getAllRoomCategoriesHandler,createWardHandler
     ,getAllWardsHandler,createLabourRoomHandler,getAllLabourRoomsHandler,createProcedureHandler,getAllProceduresHandler
     ,createManualChargeItemHandler,getAllManualChargeItemsHandler,getAllStaffHandler,getStaffByIdHandler
     ,getAllDoctorsHandler,getDoctorByIdHandler,createReferralPartnerHandler,getAllReferralPartnersHandler,createOperationTheaterHandler
-    ,getAllOperationTheatersHandler,deleteUserHandler
+    ,getAllOperationTheatersHandler,deleteUserHandler, searchPatientsHandler,
+  getPatientMRDHandler
 };
 

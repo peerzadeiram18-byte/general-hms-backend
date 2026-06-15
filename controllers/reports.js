@@ -215,64 +215,6 @@ res.status(200).json({
 
 
 
-// exports.getDepartmentWiseOPDRegister = async (req, res) => {
-//   try {
-//     const { startDate, endDate, departmentId } = req.query;
-
-//     const dateFilter = {};
-//     if (startDate && endDate) {
-//       dateFilter.consultationDateTime = {
-//         $gte: new Date(startDate),
-//         $lte: new Date(endDate),
-//       };
-//     }
-
-  
-//     let doctorQuery = {};
-//     if (departmentId) {
-//       doctorQuery.department = departmentId;
-//     }
-//     const doctors = await Doctor.find(doctorQuery).select('_id department').populate('department');
-//     const doctorMap = {};
-//     const doctorIds = doctors.map(doc => {
-//       doctorMap[doc._id.toString()] = doc.department;
-//       return doc._id;
-//     });
-
-//     const consultations = await OPDConsultation.find({
-//       ...dateFilter,
-//       doctorId: { $in: doctorIds }
-//     })
-//       .populate({
-//         path: 'patientId',
-//         select: 'fullName age gender patientId'
-//       })
-//       .populate({
-//         path: 'doctorId',
-//         populate: [
-//           { path: 'userId', select: 'name email' },
-//           { path: 'department', select: 'name' },
-//           { path: 'specialty', select: 'name' }
-//         ]
-//       })
-//       .sort({ consultationDateTime: -1 });
-
- 
-//     const departmentGroups = {};
-//     consultations.forEach(c => {
-//       const deptName = c.doctorId?.department?.name || 'Unknown';
-//       if (!departmentGroups[deptName]) {
-//         departmentGroups[deptName] = [];
-//       }
-//       departmentGroups[deptName].push(c);
-//     });
-
-//     res.status(200).json({ departmentWiseRegister: departmentGroups });
-//   } catch (error) {
-//     console.error('Department-wise OPD Report Error:', error);
-//     res.status(500).json({ message: 'Server error while generating department-wise OPD register.' });
-//   }
-// };
 
 exports.getDepartmentWiseOPDRegister = async (req, res) => {
   try {

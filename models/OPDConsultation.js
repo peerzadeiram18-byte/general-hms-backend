@@ -10,6 +10,7 @@ const OPDConsultationSchema = new mongoose.Schema({
     doctorNotes: { type: String },
     admissionAdvice: { type: Boolean, default: false },
     labInvestigationsSuggested: [{ type: String }],
+  
     radiologyInvestigationsSuggested: [
 {
    testType:String
@@ -19,6 +20,7 @@ const OPDConsultationSchema = new mongoose.Schema({
     transcribedFromPaperNotes: { type: Boolean, default: false },
     transcribedByUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
+
 
 module.exports = mongoose.model('OPDConsultation', OPDConsultationSchema);
 
