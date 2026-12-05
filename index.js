@@ -1,3 +1,4 @@
+const { auditContext, auditRequestLogger } = require('./middlewares/audit'); // ⚠️ SABSE PEHLI LINE
 const express = require('express');
 const http = require('http');
 const cookieParser = require('cookie-parser');
@@ -17,11 +18,13 @@ const server = http.createServer(app);
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(auditContext);
+app.use(auditRequestLogger);
 
 app.use(
   cors({
     // origin: ["https://uudra.in", "http://localhost:3000"],
-        origin: ["http://localhost:3000","http://localhost:3000"],
+        origin: ["http://localhost:3000","http://localhost:3001"],
           // origin: ["https://kloudcrm.site", "http://kloudcrm.site", "https://www.kloudcrm.site"],
       //     origin: [ "https://kashichem.com",  // ✅ Add this line
       // "http://kashichem.com"],
@@ -46,12 +49,16 @@ const radiologyRoutes = require("./routes/radiology");
 const labRoutes = require('./routes/Lab');
 
 const billingHandler = require('./routes/billing');
-
+const bloodBankHandler = require('./routes/bloodBank');
+const ambulanceHandler = require('./routes/ambulance');
 const reports = require('./routes/reports');
-
-
+const attendanceHandler = require('./routes/attendance');
+const biometricHandler = require('./routes/biometric'); // single file: device + ADMS + admin routes
+const notificationHandler = require('./routes/notification');
+const payrollHandler = require('./routes/payroll');
+const insuranceHandler = require('./routes/insurance');
+const auditHandler = require('./routes/audit');
 const sonographyRoutes = require("./routes/sonography");
-
 const appointmentRoutes =
 require("./routes/appointmentRoutes");
 // const visitRoutes = require("./routes/visit");
@@ -81,5 +88,16 @@ app.use('/api/ipd', restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'S
 app.use('/api/procedures',restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Head Nurse','Metron','O.T. Attendant']),procedure);
 app.use('/api/inventory',restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'STAFF']),restrictToDesignation(['Inventory Manager']),inventoryManager);
 app.use('/api/reports',restrictToLoggedInUserOnly, restrictTo(['ADMIN']),reports);
+app.use('/api/attendance', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']), attendanceHandler);
+
+// Biometric: /api/device/*, /iclock/*, /api/biometric/* sab isi file ke andar hain
+// ⚠️ koi prefix nahi lagana, aur ye sabse last wali "/api" line ke UPAR hi rahe
+app.use(biometricHandler);
+app.use('/api/notifications', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF', 'PATIENT']), notificationHandler);
+app.use('/api/insurance', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'STAFF']), restrictToDesignation(['Receptionist']), insuranceHandler);
+app.use('/api/bloodbank', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']), restrictToDesignation(['Pathologist', 'Head Nurse', 'Metron', 'O.T. Attendant']), bloodBankHandler);
+app.use('/api/ambulance', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']), restrictToDesignation(['Receptionist', 'Head Nurse', 'Metron', 'Other']), ambulanceHandler);
+app.use('/api/audit', restrictToLoggedInUserOnly, restrictTo(['ADMIN']), auditHandler);
+app.use('/api/payroll', restrictToLoggedInUserOnly, restrictTo(['ADMIN', 'DOCTOR', 'STAFF']), payrollHandler);
 
 app.use("/api", restrictToLoggedInUserOnly,restrictTo(['ADMIN', 'DOCTOR', 'STAFF']),   restrictToDesignation(['Receptionist','Radiology','Head Nurse','Metron','O.T. Attendant']), radiologyRoutes);

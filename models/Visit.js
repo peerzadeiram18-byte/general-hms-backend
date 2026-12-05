@@ -62,6 +62,7 @@ status:{
    "Registered",
    "Waiting",
    "Investigation Pending",
+   "Doctor Review Pending",
    "Completed"
  ]
 },

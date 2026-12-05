@@ -197,7 +197,23 @@ const getAssignedVisitsForDoctorHandler = async (req, res) => {
 
         const { doctorId } = req.params;
         console.log('Doctor ID:', doctorId);
-        const visits = await Visit.find({ assignedDoctorId: doctorId})
+        // const visits = await Visit.find
+        
+        // ({ assignedDoctorId: doctorId})
+
+        const visits = await Visit.find({
+
+ assignedDoctorId: doctorId,
+
+ status:{
+   $in:[
+     "Waiting",
+     "Doctor Review Pending"
+   ]
+ }
+
+})  
+
         .populate('patientDbId')
         .populate({
             path: 'referredBy',
@@ -255,6 +271,43 @@ const getCompletedRadiologyReports = async (req, res) => {
   }
 };
 
+const markRadiologyReviewed =
+async(req,res)=>{
+
+try{
+
+ const {orderId} = req.params;
+
+ const order =
+ await RadiologyOrder.findById(orderId);
+
+ order.reviewedByDoctor = true;
+
+ order.status = "Reviewed";
+
+ await order.save();
+
+ const visit =
+ await Visit.findById(order.visitId);
+
+ visit.status = "Completed";
+
+ await visit.save();
+
+ res.json({
+   message:"Radiology Reviewed"
+ });
+
+}
+catch(err){
+
+ res.status(500).json({
+  message:err.message
+ });
+
+}
+
+};
 
 const admitAfterReview =
 async(req,res)=>{
@@ -300,6 +353,11 @@ message:err.message
 }
 
 };
+
+
+
+
+
 // const getCompletedRadiologyOrdersForDoctor =
 // async (req, res) => {
 
@@ -325,4 +383,5 @@ message:err.message
 
 // };
 
-module.exports = {createOPDConsultationHandler,admitAfterReview,getCompletedRadiologyReports,getDoctorsBySpecialty, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler};
+module.exports = {createOPDConsultationHandler,admitAfterReview,getCompletedRadiologyReports,getDoctorsBySpecialty, getVisitOPDConsultationsHandler,getPatientOPDConsultationsHandler,getAssignedVisitsForDoctorHandler,
+ markRadiologyReviewed};

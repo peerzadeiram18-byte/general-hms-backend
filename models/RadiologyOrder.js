@@ -33,6 +33,8 @@ const RadiologyOrderSchema = new mongoose.Schema(
 
     clinicalNotes:String,
 
+
+
     status:{
         type:String,
         enum:[
@@ -43,6 +45,8 @@ const RadiologyOrderSchema = new mongoose.Schema(
         default:"Ordered"
     },
 
+    
+    
     reportText:String,
 
     reportDate:Date,
