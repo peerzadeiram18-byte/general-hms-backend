@@ -227,24 +227,64 @@ const getAssignedVisitsForDoctorHandler = async (req, res) => {
         res.status(500).json({ message: 'Server error.' });
     }
 };
+// const getDoctorsBySpecialty = async (req, res) => {
+//   try {
+//     const { specialtyId } = req.params;
+
+//     const doctors = await Doctor.find({
+//       specialty: specialtyId,
+//       isActive: true,
+//       isAvailable: true
+//     })
+//     .populate("userId", "name");
+
+//     res.status(200).json({ doctors });
+
+//   } catch (err) {
+//     res.status(500).json({
+//       message: "Server error"
+//     });
+//   }
+// };
+
+
 const getDoctorsBySpecialty = async (req, res) => {
   try {
     const { specialtyId } = req.params;
 
+    if (!specialtyId) {
+      return res.status(400).json({
+        success: false,
+        message: "Specialty ID is required"
+      });
+    }
+
     const doctors = await Doctor.find({
       specialty: specialtyId,
-      isActive: true,
-      isAvailable: true
+      isActive: true
     })
-    .populate("userId", "name");
+      .populate("userId", "name email")
+      .populate("specialty", "name")
+      .populate("department", "name");
 
-    res.status(200).json({ doctors });
+    return res.status(200).json({
+      success: true,
+      count: doctors.length,
+      doctors
+    });
 
-  } catch (err) {
-    res.status(500).json({
-      message: "Server error"
+  } catch (error) {
+    console.error("Get Doctors Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message
     });
   }
+};
+
+module.exports = {
+  getDoctorsBySpecialty
 };
 const getCompletedRadiologyReports = async (req, res) => {
   try {
