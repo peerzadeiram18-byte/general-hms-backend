@@ -1,3 +1,7 @@
+const dns = require("node:dns");
+
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
+
 const { auditContext, auditRequestLogger } = require('./middlewares/audit'); // ⚠️ SABSE PEHLI LINE
 const express = require('express');
 const http = require('http');
